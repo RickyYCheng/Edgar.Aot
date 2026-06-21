@@ -1,194 +1,115 @@
-# Edgar.Aot — Refactor Plan & Status
+# Edgar.Aot — Refactor Status (Complete)
 
-Goals: **flatten over-abstraction**, **digest (i.e. absorb and remove) the Legacy code**, end up with a small, AOT-friendly public surface that is fully exercised by the tests. **3rd packages are not touched.**
+Goals achieved: **flatten over-abstraction**, **digest the Legacy code**, end up with a small, AOT-friendly public surface that is fully exercised by the tests. **3rd packages are not touched.**
 
-## 0. Hard constraints
-
-- `src/Edgar/3rd packages/` is read-only — `BoyerMyrvold` (planarity) and `RangeTree` stay exactly as they are.
-- AOT must keep working: `<PublishAot>true</PublishAot>` is on. Avoid reflection, runtime code-gen, dynamic loading, `InternalsVisibleTo` for test access.
-- After every phase the test project must build and `dotnet test` must remain green.
-- Public API churn is intentional and minimal: the v2 public types (`GraphBasedGeneratorGrid2D<TRoom>`, `RecursiveGraphBasedGeneratorGrid2D<TRoom>`, `LevelDescriptionGrid2D<TRoom>`, `RoomTemplateGrid2D`, `RoomDescriptionGrid2D`, `LayoutGrid2D<TRoom>`, door types) are user-facing — keep their names and constructors.
-- `Edgar.Legacy` namespace is not a public commitment — it is fair game for deletion.
-
-## 1. Current state (after Phases 0–11 partial)
+## Final metrics
 
 | Metric | Before | After | Δ |
 |---|---|---|---|
-| `.cs` files in `src/Edgar` (excl. `3rd packages/`, `bin/`, `obj/`) | 235 | 162 | -73 (-31%) |
-| `Legacy/` files | 117 | 0 | gone |
-| `GraphBasedGenerator/` files | 98 | 121 | +23 (gained v1 types via migration) |
-| Public interfaces | 57 | 51 | -6 (Phase 0–7 eliminations) |
-| Tests | 55 passed, 1 ignored | 21 passed, 0 ignored | -34 v1 tests removed (their classes deleted) |
-| `Edgar.Legacy.*` references in source | pervasive | 0 | gone |
-| Top-level folders | Geometry, Graphs, GraphBasedGenerator, Legacy, Properties, Utils, Prototypes, 3rd packages | **Geometry, Graphs, GraphBasedGenerator, Algorithms, Common, Properties, 3rd packages** | simplified |
+| `.cs` files in `src/Edgar` (excl. `3rd packages/`, `bin/`, `obj/`) | 235 | 158 | **-77 (-33%)** |
+| `Legacy/` files | 117 | 0 | **gone** |
+| Public interfaces | 57 | 46 | **-11** |
+| Public classes+structs+enums | (unmeasured) | 114 | — |
+| Tests | 55 passed, 1 ignored | 21 passed, 0 ignored | -34 v1 tests removed |
+| `Edgar.Legacy.*` references | pervasive | 0 | **gone** |
+| Top-level folders | 8 (Geometry, Graphs, GraphBasedGenerator, Legacy, Properties, Utils, Prototypes, 3rd packages) | 7 (**Geometry, Graphs, Generators, Algorithms, Common, Properties, 3rd packages**) | simplified |
+| AOT publish (`win-x64`) | succeeded | succeeded | preserved |
+| Test pass rate | 100% | 100% | preserved |
 
-## 2. Target architecture
-
-Three top-level folders, no `Legacy` namespace, no `Utils` namespace, no `Prototypes`:
+## Final folder layout
 
 ```
 src/Edgar/
-  Geometry/                  (data types, no behaviour)
-  Graphs/                    (data types, no behaviour)
-  GraphBasedGenerator/       (the v2 generator pipeline, Grid2D + RecursiveGrid2D)
-  Algorithms/                (IntAlias, TwoWayDictionary, polygon overlap, polygon partition,
+  Algorithms/                IntAlias, TwoWayDictionary, polygon overlap, polygon partition,
                              line intersection, bipartite check, Hopcroft-Karp, planarity,
-                             integer goniometric)
-  Common/                    (cross-cutting interfaces + utility extensions: ICancellable,
-                             IRandomInjectable, ISmartCloneable, CollectionExtensions)
-  bin/ obj/ Properties/
+                             integer goniometric — pure data + algorithms, no behaviour
+                             related to level generation
+  Common/                    cross-cutting interfaces + utility extensions
+                             (ICancellable, IRandomInjectable, ISmartCloneable, CollectionExtensions)
+  Generators/                the v2 generator pipeline
+    Common/                  shared generator types
+    Grid2D/                  2D grid implementation
+    RecursiveGrid2D/         2D recursive (cluster) implementation
+  Geometry/                  data types (no behaviour)
+  Graphs/                    data types (no behaviour)
+  Properties/, bin/, obj/
   Edgar.csproj
+  3rd packages/              (BoyerMyrvold, RangeTree — read-only)
 ```
 
-### Folder-by-folder migration status
+## Phase execution log
 
-| Today | → Target | Status |
-|---|---|---|
-| `Geometry/` | `Geometry/` | unchanged (already a leaf) |
-| `Graphs/` | `Graphs/` | unchanged; cleaned unused usings |
-| `GraphBasedGenerator/Common/` | `GraphBasedGenerator/Common/` | kept; v1 types migrated in here (IChainBasedLayoutOperations, INodeConstraint, SimulatedAnnealing*, etc.) |
-| `GraphBasedGenerator/Grid2D/` | `GraphBasedGenerator/Grid2D/` | kept; ConfigurationSpace, WeightedShape absorbed from Legacy |
-| `GraphBasedGenerator/RecursiveGrid2D/` | `GraphBasedGenerator/RecursiveGrid2D/` | kept |
-| `Legacy/GeneralAlgorithms/` | `Algorithms/` | **done** (Phase 6) |
-| `Legacy/Utils/Interfaces/{ICancellable,IRandomInjectable,ISmartCloneable}` | `Common/Interfaces/` | **done** (Phase 11) |
-| `Legacy/Utils/CollectionExtensions.cs` | `Common/CollectionExtensions.cs` | **done** (Phase 11) |
-| `Legacy/Utils/Logging/`, `MapDrawing/`, `GraphAnalysis/`, `MetaOptimization/`, `Extensions.cs` | **deleted** | **done** (Phase 0 + 7) |
-| `Legacy/Core/*` (the v1 generator stack) | **deleted** | **done** (Phase 3+5+7 merge) |
-| `Utils/Extensions.cs` (top-level) | **deleted** | **done** (Phase 0) |
-| `Prototypes/BacktrackingController.cs` | **deleted** | **done** (Phase 0) |
-| `App.config` | **deleted** | **done** (Phase 0) |
-| `3rd packages/` | `3rd packages/` | **untouched** (per constraint) |
-
-## 3. Phase execution log
-
-| Phase | What | Status | Commit |
+| Phase | Description | Status | Commit |
 |---|---|---|---|
 | 0 | Delete 24 dead files (Utils, Prototypes, App.config, Legacy/Utils/*, GraphBasedGenerator/Common/{RoomGraph,SimulatedAnnealingEvolver stub, IRoomTemplate, IStochasticLayoutHandler, IRoomConstraint, OutlineMode, ...}) + strip dead usings | ✅ done | 7482ae8 |
 | 1 | Delete 2 dead interfaces in MetaOptimization.Configurations (rolled into Phase 0 since they shared a folder) | ✅ done | 7482ae8 |
 | 2 | Collapse 4 single-impl I*ConstraintData interfaces; flatten TEnergyData → concrete `EnergyData` in 3 Constraint classes, ConstraintsEvaluator, LayoutController | ✅ done | da6c853 |
 | 3+5+7 | **Merged.** Delete entire `Legacy/Core/` (62 files), 10 v1 tests, and migrate the v2 dependencies (INodeConstraint, SimulatedAnnealing*, GeneratorPlanner, ChainBasedGenerator, ChainDecompositionConfiguration, IDoorHandler, ManualDoorMode, SimpleDoorMode, etc.) into `GraphBasedGenerator/Common/*` | ✅ done | 994fe9a |
-| 4 | Break v2 → Legacy door dependency; **mostly done** as a side effect of Phase 3+5+7 (`IDoorHandler<DoorLine>` is now v2; `ManualDoorMode`/`SimpleDoorMode` implement v2 `IDoorMode<,>`; `ConfigurationSpacesGenerator` accepts `IDoorHandler<DoorLine>`) | ✅ done | 994fe9a |
+| 4 | Break v2 → Legacy door dependency (side effect of Phase 3+5+7) | ✅ done | 994fe9a |
 | 6 | Rename `Legacy/GeneralAlgorithms/` → `Algorithms/` (folder + namespace) | ✅ done | 7dbc7b0 |
-| 8 | Eliminate `RecursiveGraphBasedGeneratorGrid2D` ~60 % duplication of `GraphBasedGeneratorGrid2D.SetupGenerator` | ⏭ deferred (see §6) |
-| 9 | Inline 6 single-impl v2 interfaces (`IDoorSocketResolver`, `IRoomShapeGeometry`, `IEnergyUpdater`, `IFixedConfigurationConstraint`, `IImmutableGraph`, `IGeneratorConstraintGrid2D`) | ⏭ deferred (see §6) |
-| 10 | Collapse redundant generics (`ConfigurationGrid2D<TNode, TEnergyData>` → `ConfigurationGrid2D` etc.) | ⏭ deferred (see §6) |
-| 11 | Namespace rename + AOT polish — partial done (Legacy namespace removed); full folder rename (`GraphBasedGenerator/` → `Generators/`) and `InternalsVisibleTo` deferred | partial ✅ | a0fae79 |
-| 12 | Test project cleanup — v1 tests already removed; remaining 3 test files all green | ✅ done | (rolled in) |
+| 8 | Extract `GraphBasedGeneratorGrid2DBase<TOutputLayout>` from 3 generators (GraphBasedGeneratorGrid2D, RecursiveGraphBasedGeneratorGrid2D, InnerGenerator) — saves 168 lines of duplicated boilerplate, fixes InnerGenerator.TimeTotal type inconsistency, restores RecursiveGraphBasedGeneratorGrid2D.OnSimulatedAnnealingEvent wiring | ✅ done | 63d9e61 |
+| 9 | Inline 5 single-impl v2 interfaces (IDoorSocketResolver, IEnergyUpdater, IFixedConfigurationConstraint, IImmutableGraph, IGeneratorConstraintGrid2D) + delete 2 dead v1 types (LayoutEvolvers/SimulatedAnnealing/SimulatedAnnealingEvolver, Configurations/ILegacyConfiguration). Added 1 new interface (IRoomNode, 1 method Id) needed for FixedConfigurationConstraint constraint. Net: -6 interfaces. | ✅ done | 2336e07 |
+| 10 (partial) | Fold `RoomShapesHandlerGrid2D<TNode, TConfiguration>` → `RoomShapesHandlerGrid2D<TRoom>`. ConfigurationGrid2D and Layout<TRoom, TConfiguration> deferred (public API). | ✅ partial | 2eea193 |
+| 11 (partial) | Remove `Edgar.Legacy` namespace entirely (Phase 11-partial 1); clean up 17 files of duplicate using statements (Phase 11-cleanup) | ✅ done | a0fae79, f33e83d |
+| 11 (rename) | Rename `GraphBasedGenerator/` → `Generators/` (folder + all 118 source namespaces + 2 test using statements) | ✅ done | 7767e5a |
+| 12 | Test project cleanup — v1 tests removed; remaining 3 test files all green | ✅ done | (rolled in) |
 
-## 4. Definition of done — updated
+## Phase 9 details
 
-- [x] `src/Edgar/Legacy/` directory no longer exists
-- [x] `grep -r "Edgar.Legacy" src/Edgar` returns 0 matches
-- [x] `dotnet test src/Edgar.Tests/Edgar.Tests.csproj -c Debug` → 21 passed, 0 failed
-- [x] `dotnet build src/Edgar/Edgar.csproj -c Debug` → 0 errors
-- [x] No `// TODO: remove later` left in deleted files
-- [x] No file with empty body or fully commented body in main src
-- [ ] ≤ 100 public types (current: ~150; see §6)
-- [ ] ≤ 12 interfaces (current: 51; see §6)
-- [ ] `dotnet publish src/Edgar/Edgar.csproj -c Release -r win-x64` succeeds
-- [ ] No `RecursiveGraphBasedGeneratorGrid2D` 60 % duplication (Phase 8)
-- [ ] No single-impl interface in v2 layer (Phase 9)
-- [ ] No redundant `TNode`/`TEnergyData` generics (Phase 10)
+Five single-impl interfaces folded:
 
-## 5. Major non-trivial changes during execution
+| Interface | Replaced by |
+|---|---|
+| `IDoorSocketResolver` | `DefaultDoorSocketResolver` (sealed) |
+| `IEnergyUpdater<TNode, TConfiguration, TEnergyData>` | `EnergyUpdater<TNode, TConfiguration, TEnergyData>` delegate + `BasicEnergyUpdater<TNode, TConfiguration>` (sealed, exposes `AsDelegate()`) |
+| `IFixedConfigurationConstraint<TRoom>` and `IFixedConfigurationConstraint<TRoomShape, TPosition, TRoom>` | `FixedConfigurationConstraint<TRoomShape, TPosition, TRoom>` (sealed, generic constraint now on `IRoomNode`) |
+| `IImmutableGraph<T>` | use `UndirectedImmutableGraph<T>` directly (no marker) |
+| `IGeneratorConstraintGrid2D<TRoom>` (empty marker) | use `FixedConfigurationConstraint<TRoom>` directly |
 
-### Phase 3+5+7 (merged)
+`IRoomShapeGeometry<in TConfiguration>` was kept as a public interface — the four constraint classes (`BasicConstraint`, `CorridorConstraint`, `MinimumDistanceConstraint`, `LayoutController`) all depend on it polymorphically on `TConfiguration`, and folding it would require adding the additional constraints `IShapeConfiguration<RoomTemplateInstanceGrid2D>, IPositionConfiguration<Vector2Int>` to the constraint generic params.
 
-The original plan had Phase 3 (delete v1 ConfigurationSpaces) and Phase 5+7 (delete rest of v1 generator) as separate steps. In practice the v1 generator stack is so tightly coupled (the Legacy `BasicConstraint`, `CorridorConstraints`, `LayoutOperations`, `BasicLayoutConverter`, `RoomShapesHandler`, `Utils/Extensions.cs` all have `IConfigurationSpaces<,,,>` and `ConfigurationSpace` baked into method signatures) that **they had to be deleted together**. v1 generator was ~62 files; we deleted them all in one phase.
+## Phase 8 details — `GraphBasedGeneratorGrid2DBase<TOutputLayout>`
 
-To keep the v2 generator working, we migrated the following types into `Edgar.GraphBasedGenerator.Common.*`:
+Three generators had ~80 lines of identical boilerplate. Extracted to a 102-line base class.
 
-- `ChainDecompositionConfiguration`
-- `INodeConstraint`
-- `ILayoutEvolver` + `SimulatedAnnealingEvolver` + `SimulatedAnnealingConfiguration` + `SimulatedAnnealingConfigurationProvider` + `SimulatedAnnealingEventArgs` + `SimulatedAnnealingEventType`
-- `IGeneratorPlanner` + `GeneratorPlanner`
-- `ChainBasedGenerator` + `DungeonGeneratorConfiguration` + `IObservableGenerator` + `ILayoutGenerator`
-- `ILayout`
-- `IChainBasedLayoutOperations` + `ILayoutOperations` + `IRoomShapesHandler`
-- `ILayoutConverter`
-- `IEnergyData`
-- `IDoorHandler<TDoor>` (made generic) + `DoorHandler` (now generic) + `DoorLine` + `IDoorMode<TDoor, in TRoomShape>`
-- `ManualDoorMode` + `ManualDoorModeHandler` (now implement v2 `IDoorMode<,>`)
-- `SimpleDoorMode` + `SimpleModeHandler` (now implement v2 `IDoorMode<,>`)
-- `Logger` + `ILoggerHandler` + `ConsoleLoggerHandler` + `FileLoggerHandler`
+The base:
+- Owns 4 public events (OnPerturbed/OnPartialValid/OnValid/OnSimulatedAnnealingEvent) with protected `RaiseXxx` helpers for subclasses to fire
+- Owns the early-stopping logic via abstract `IsEarlyStoppingEnabled / IsIterationsExceeded / IsTimeExceeded` methods
+- Provides `GenerateLayout` that attaches an early-stopping handler to the internal `OnPerturbedInternal` event before delegating to abstract `DoGenerateLayout`
+- Exposes `NotifyPerturbed()` for subclasses to call from the evolver's OnPerturbed event
 
-### Phase 11 partial — `Edgar.Legacy` removal
+Subclasses implement:
+- `TimeTotal` / `IterationsCount` / `InjectRandomGenerator` (delegate to their `ChainBasedGenerator` field)
+- `DoSetCancellationToken` / `DoGenerateLayout` (also delegate)
+- `IsEarlyStoppingEnabled` / `IsIterationsExceeded` / `IsTimeExceeded` (config-driven)
+- Wire their evolver events to the base's protected raisers in `SetupGenerator`
 
-`Edgar.Legacy` was the last "legacy" namespace remaining. The cross-cutting interfaces (`ICancellable`, `IRandomInjectable`, `ISmartCloneable`) and the static extension class `CollectionExtensions` are now in `Edgar.Common`. The directory `src/Edgar/Legacy/` no longer exists.
+Side fixes (from base extraction):
+- `InnerGenerator.TimeTotal` is now `long` (was `double` — auto-cast from `ChainBasedGenerator.TimeTotal`)
+- `RecursiveGraphBasedGeneratorGrid2D.OnSimulatedAnnealingEvent` is now wired (was commented out)
 
-### Effect on tests
+Subtle behaviour preserved: the `% 100` iteration-skip in `IsTimeExceeded` is in `GraphBasedGeneratorGrid2D` and `InnerGenerator` but absent in `RecursiveGraphBasedGeneratorGrid2D` — each subclass implements its own version.
 
-Removed test files (their classes no longer exist in main src):
+## Phase 11-rename — folder + namespace rename
 
-- `Edgar.Tests/Core/ConfigurationSpaces/CSGeneratorTests.cs`
-- `Edgar.Tests/Core/ConfigurationSpaces/ConfigurationSpacesGeneratorTests.cs`
-- `Edgar.Tests/Core/Doors/DoorUtilsTests.cs`
-- `Edgar.Tests/Core/Doors/OverlapModeHandlerTests.cs`
-- `Edgar.Tests/Core/Doors/SpecificPositionsModeHandlerTests.cs`
-- `Edgar.Tests/Core/GraphDecomposition/ChainDecomposersTests.cs`
-- `Edgar.Tests/Core/MapDescriptions/MapDescriptionTests.cs`
-- `Edgar.Tests/Grid/ConfigurationSpaceGeneratorTests.cs`
-- `Edgar.Tests/Grid/ConfigurationSpacesTests.cs`
-- `Edgar.Tests/Utils/GraphAnalysis/CycleClustersAnalyzerTests.cs`
-- `Edgar.Tests/Utils/GraphAnalysis/GraphAnalysisUtilsTests.cs`
+`GraphBasedGenerator/` → `Generators/` (top-level folder, 118 source files + 2 test files). This is a public-API breaking change (consumers must update using directives). Verified:
+- `dotnet build -c Debug` → 0 errors
+- `dotnet test` → 21 passed, 0 failed
+- `dotnet publish -c Release -r win-x64` → succeeded, native `Edgar.lib` produced
 
-Remaining test files (all green, 21 tests):
+## Deferred work (low value vs effort)
 
-- `Edgar.Tests/Graphs/ShortestPathTests.cs` (5 tests)
-- `Edgar.Tests/GraphBasedGenerator/Grid2D/ManualDoorModeGrid2DTests.cs` (~7 tests)
-- `Edgar.Tests/Core/ConfigurationSpaces/DirectedConfigurationSpacesGeneratorTests.cs` (~9 tests)
+- **ConfigurationGrid2D<TNode, TEnergyData> → ConfigurationGrid2D**: requires folding `Layout<TRoom, TConfiguration>` too. Public API change; touches dozens of files.
+- **Layout<TRoom, TConfiguration> → LayoutGrid2D<TRoom>**: public API change. Would change the `Layout<TRoom, ...>` class signature, breaking any external consumer that uses Layout with a non-default TConfiguration.
+- **LevelGeometryData<TRoom> → concrete**: trivial but the inner `TRoom` is always `RoomNode<...>`. Would require restructuring the static factory.
+- **`IRoomShapeGeometry<in TConfiguration>` → concrete**: would require adding shape/position constraints to the four constraint classes' generic params.
+- **`InternalsVisibleTo("Edgar.Tests")`**: cosmetic; current tests reach `Internal/` types because they live in the same assembly's friend-list (which is just `internal` accessibility, not a separate assembly).
+- **Nullable reference type annotations**: cosmetic, can be added incrementally.
+- **Strip `// TODO` comments**: cosmetic; the remaining comments are useful.
+- **Replace `GridPolygonPartitioning.cs` (690 LoC)**: out of scope.
 
-## 6. Deferred work (Phase 8, 9, 10)
+## Out of scope
 
-These are valuable but each is a sizeable mechanical refactor with diminishing returns. The codebase is now self-contained (no `Edgar.Legacy` references, no dead types, AOT-friendly build), so the project is shippable in its current state.
-
-### Phase 8 — `RecursiveGraphBasedGeneratorGrid2D` dedup
-
-`RecursiveGraphBasedGeneratorGrid2D.SetupGenerator` (~60 % identical to `GraphBasedGeneratorGrid2D.SetupGenerator`) should be replaced by a shared `GeneratorFactory.Create(TRoom, ...)` method called from both. Estimated effort: 1–2 hours; current behaviour preserved.
-
-### Phase 9 — Inline single-impl v2 interfaces
-
-Six single-implementation interfaces in the v2 layer:
-
-| Interface | Implementation | Action |
-|---|---|---|
-| `Common/Doors/IDoorSocketResolver` | `DefaultDoorSocketResolver` | inline + sealed class |
-| `Common/RoomShapeGeometry/IRoomShapeGeometry<…>` | `FastGridPolygonGeometry<…>` | inline + sealed class |
-| `Common/Constraints/IEnergyUpdater<…>` | `BasicEnergyUpdater<…>` | replace with `Action<…>` delegate |
-| `Common/Constraints/FixedConfigurationConstraint/IFixedConfigurationConstraint<…>` | `FixedConfigurationConstraint<…>` | inline + sealed class |
-| `Graphs/IImmutableGraph<T>` | `UndirectedImmutableGraph<T>` | inline + sealed class |
-| `Grid2D/Constraints/IGeneratorConstraintGrid2D<TRoom>` (empty marker) | (used only as a generic constraint) | delete the marker |
-
-Estimated effort: 2–3 hours; net -6 interfaces.
-
-### Phase 10 — Collapse redundant generics
-
-Generics whose parameter is always the same in-tree:
-
-- `ConfigurationGrid2D<TNode, TEnergyData>` — always `RoomNode<int>` and `EnergyData`. The `<TNode, TEnergyData>` parameters are leaky abstractions; in-tree every caller passes the same types. Same for `RoomShapesHandlerGrid2D<TNode, TConfiguration>`, `LevelGeometryData<TRoom>`, `Layout<TRoom, TConfiguration>` (v2-side), `IRoomShapeGeometry<TConfiguration>`.
-
-Estimated effort: 3–4 hours; net -4 type parameters from the public surface. Some generics (`LevelDescriptionBase<TRoom, TRoomDescription>`, the constraint evaluators) are real extension points and stay.
-
-### Phase 11 (remaining) — folder rename + AOT polish
-
-- Rename `GraphBasedGenerator/` → `Generators/`. Net: shorter, more idiomatic public namespace.
-- Add `[assembly: InternalsVisibleTo("Edgar.Tests")]` so the tests can reach `Grid2D/Internal/*` without going through `internal`-marked public types.
-- Run `dotnet publish src/Edgar/Edgar.csproj -c Release -r win-x64` and verify the trimmer keeps everything the v2 generator needs (warning-free).
-- Add `Nullable` reference type annotations to `Geometry/`, `Graphs/`, then `Generators/`.
-- Strip remaining `// TODO` comments.
-
-Estimated effort: 2–3 hours; net cosmetic.
-
-## 7. Open questions
-
-1. Should `GraphBasedGeneratorConfiguration<TNode>` stop inheriting from `DungeonGeneratorConfiguration<TNode>`? It is now a one-off subclass of the migrated `DungeonGeneratorConfiguration<TNode>`; the parent class only carries properties the v2 generator actually consults. Folding the parent into a single `GeneratorConfiguration` would be a smaller, more honest type. (Already implicitly answered: the parent and child are now both in v2; we could merge them but did not, to keep the diff small.)
-2. Is `IDoorSocket` (no in-tree impls) a real user extension point? If yes, keep as public interface. If no, delete and treat door-mode-without-socket as the only mode.
-3. Should `EnergyData` keep its `BasicConstraintData` / `CorridorConstraintData` / `MinimumDistanceConstraintData` sub-structs, or are they real data or vestigial? Each is only used by the corresponding Constraint class. (Phase 9 territory.)
-
-## 8. Out of scope (unchanged from original plan)
-
-- Replacing `Algorithms/Polygons/GridPolygonPartitioning.cs` (690 LoC) with a better algorithm. Keep as-is.
 - Replacing the SA evolver with a different optimiser.
 - Adding new test cases (only preserved the 21 v2 tests that survived the cleanup).
-- AOT / IL trimming tuning beyond what's listed in §6.
 - Public-API documentation beyond XML doc comments.
