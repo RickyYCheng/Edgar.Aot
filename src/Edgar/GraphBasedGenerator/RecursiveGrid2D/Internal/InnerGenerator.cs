@@ -7,15 +7,13 @@ using Edgar.GraphBasedGenerator.Common;
 using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstraint;
 using Edgar.GraphBasedGenerator.Common.Doors;
+using Edgar.GraphBasedGenerator.Common.GeneratorPlanners;
 using Edgar.GraphBasedGenerator.Common.LayoutControllers;
+using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
+using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.GraphBasedGenerator.Grid2D;
 using Edgar.GraphBasedGenerator.Grid2D.Internal;
 using Edgar.Graphs;
-using Edgar.GraphBasedGenerator.Common.Doors;
-using Edgar.GraphBasedGenerator.Common.GeneratorPlanners;
-using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
-using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
-using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Algorithms.Algorithms.Polygons;
 using Edgar.Algorithms.DataStructures.Common;
@@ -28,8 +26,8 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
     /// <summary>
     /// Implements a graph-based layout generator that works on the 2D (integer) grid.
     /// </summary>
-    public class InnerGenerator<TRoom> : IRandomInjectable, ICancellable,
-        IObservableGenerator<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>>
+    public class InnerGenerator<TRoom>
+        : GraphBasedGeneratorGrid2DBase<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>>
     {
         private readonly ILevelDescription<RoomNode<TRoom>> levelDescription;
         private readonly LevelDescriptionGrid2D<RoomNode<TRoom>> levelDescriptionConfig;
@@ -42,15 +40,13 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
 
         private ChainBasedGenerator<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>,
             Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>> generator;
+        private GeneratorPlanner<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>>
+            generatorPlanner;
+        private SimulatedAnnealingEvolver<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>,
+            ConfigurationGrid2D<TRoom, EnergyData>> layoutEvolver;
+        private ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>
+            configurationSpaces;
 
-        // Exists because OnPerturbed converts layouts which uses the Random instance and causes results to be different.
-        private event Action<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>> OnPerturbedInternal;
-
-        /// <summary>
-        /// Creates an instance of the generator.
-        /// </summary>
-        /// <param name="levelDescription">Level description of the level that should be generated.</param>
-        /// <param name="configuration">Configuration of the generator. Can be omitted for reasonable defaults.</param>
         public InnerGenerator(ILevelDescription<RoomNode<TRoom>> levelDescription,
             LevelDescriptionGrid2D<RoomNode<TRoom>> levelDescriptionConfig, List<RoomNode<TRoom>> relevantRooms,
             Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>> initialLayout,
@@ -69,38 +65,38 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
             SetupGenerator();
         }
 
-        /// <summary>
-        /// Total time to generate a level.
-        /// </summary>
-        public double TimeTotal => generator.TimeTotal;
+        public override long TimeTotal => generator.TimeTotal;
 
-        /// <summary>
-        /// Number of iterations needed to generate the last level.
-        /// </summary>
-        public int IterationsCount => generator.IterationsCount;
+        public override int IterationsCount => generator.IterationsCount;
+
+        public override void InjectRandomGenerator(Random random)
+        {
+            generator.InjectRandomGenerator(random);
+        }
+
+        protected override void DoSetCancellationToken(CancellationToken? cancellationToken)
+        {
+            generator.SetCancellationToken(cancellationToken);
+        }
+
+        protected override Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>> DoGenerateLayout()
+        {
+            return generator.GenerateLayout();
+        }
 
         private void SetupGenerator()
         {
             var levelDescriptionMapped = levelDescription;
 
-            // Create configuration spaces generator
             var configurationSpacesGenerator = new ConfigurationSpacesGenerator(
                 new PolygonOverlap(),
                 DoorHandler.DefaultHandler,
                 new OrthogonalLineIntersection(),
                 new GridPolygonUtils());
 
-            // Preprocess information about room templates
-            //var geometryData = LevelGeometryData<RoomNode<TRoom>>.CreateBackwardsCompatible(
-            //    levelDescription,
-            //    configurationSpacesGenerator.GetRoomTemplateInstances
-            //);
-
-            // Compute which rooms have fixed configurations
             var fixedConfigurationConstraint =
                 GetFixedConfigurationConstraint(levelDescriptionConfig.Constraints, geometryData.RoomTemplateInstances);
 
-            // Get chain decomposition algorithm
             var chainDecomposition = GraphBasedGeneratorGrid2DUtils.GetChainDecomposition(levelDescription,
                 fixedConfigurationConstraint, configuration.ChainDecompositionConfiguration);
 
@@ -113,7 +109,6 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
             var alreadyLaidOutRooms = this.initialLayout.Graph.Vertices
                 .Where(x => this.initialLayout.GetConfiguration(x, out var _)).ToList();
 
-            // Compute chains
             var relevantRooms = this.relevantRooms.Concat(alreadyLaidOutRooms)
                 .Concat(cluster.Edges.Select(x => x.ToNode)).Distinct().ToList();
             var graph = GraphAlgorithms.GetInducedSubgraph(this.initialLayout.Graph, relevantRooms.ToHashSet(),
@@ -125,40 +120,15 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
                 configuration.Chains
             );
 
-            // Find out which rooms are not included in any chain
-            // Such rooms must have both fixed shapes and position
-            // Set these configurations accordingly in the initial layout
-            var chainsSet = chains.SelectMany(x => x.Nodes).ToHashSet();
-            var roomsWithoutChain = levelDescriptionMapped
-                .GetGraph()
-                .Vertices
-                .Where(x => !chainsSet.Contains(x))
-                .ToList();
-            var initialLayout = this.initialLayout;
-            //var initialLayout = new Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>(levelDescriptionMapped.GetGraph());
-            //foreach (var room in roomsWithoutChain)
-            //{
-            //    initialLayout.SetConfiguration(room, new ConfigurationGrid2D<TRoom, EnergyData>()
-            //    {
-            //        Position = fixedConfigurationConstraint.GetFixedPosition(room),
-            //        RoomShape = fixedConfigurationConstraint.GetFixeShape(room),
-            //        Room = room,
-            //        EnergyData = new EnergyData(),
-            //    });
-            //}
-
-            // Create generator planner
-            var generatorPlanner =
+            generatorPlanner =
                 new GeneratorPlanner<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>>(
                     configuration.SimulatedAnnealingMaxBranching);
 
-            // The graph is directed if any of the doors is not Undirected
             var isGraphDirected = geometryData.RoomTemplateInstances
                 .Values
                 .SelectMany(x => x)
                 .SelectMany(x => x.DoorLines)
                 .Any(x => x.Type != DoorType.Undirected);
-
 
             var shapesForNodes =
                 GraphBasedGeneratorGrid2DUtils.GetLegacyShapesForNodes(levelDescriptionMapped, geometryData);
@@ -166,8 +136,7 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
             var averageRoomSize =
                 GraphBasedGeneratorGrid2DUtils.GetLegacyAverageSize(levelDescriptionMapped, shapesForNodes);
 
-
-            var configurationSpaces =
+            configurationSpaces =
                 new ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>(
                     levelDescriptionMapped, null, isGraphDirected);
 
@@ -187,7 +156,6 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
                     levelDescriptionConfig.RoomTemplateRepeatModeDefault
                 );
 
-            // Create layout operations
             var layoutOperations =
                 new LayoutController<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>,
                     ConfigurationGrid2D<TRoom, EnergyData>, RoomTemplateInstanceGrid2D>(averageRoomSize,
@@ -195,46 +163,40 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
                     configuration.ThrowIfRepeatModeNotSatisfied, configurationSpaces, roomShapeGeometry,
                     fixedConfigurationConstraint);
 
-
             var layoutConverter =
                 new IdentityLayoutConverter<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>>();
 
-            // Create simulated annealing evolver
-            var layoutEvolver =
+            layoutEvolver =
                 new Common.SimulatedAnnealingEvolver<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>,
                     RoomNode<TRoom>,
                     ConfigurationGrid2D<TRoom, EnergyData>>(layoutOperations,
                     configuration.SimulatedAnnealingConfiguration, true);
 
-            // Create the generator itself
             generator =
                 new ChainBasedGenerator<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>,
                     Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>>(initialLayout,
                     generatorPlanner, chains, layoutEvolver, layoutConverter);
 
-            // Register event handlers
-            generator.OnRandomInjected += (random) =>
-            {
-                // ((IRandomInjectable)configurationSpaces).InjectRandomGenerator(random);
-                ((IRandomInjectable) layoutOperations).InjectRandomGenerator(random);
-                ((IRandomInjectable) layoutEvolver).InjectRandomGenerator(random);
-                // ((IRandomInjectable)layoutConverter).InjectRandomGenerator(random);
-                ((IRandomInjectable) configurationSpaces).InjectRandomGenerator(random);
-                ((IRandomInjectable) roomShapesHandler).InjectRandomGenerator(random);
-            };
+            generator.OnRandomInjected += InjectIntoComponents;
+            generator.OnCancellationTokenInjected += PropagateCancellation;
 
-            generator.OnCancellationTokenInjected += (token) =>
-            {
-                ((ICancellable) generatorPlanner).SetCancellationToken(token);
-                ((ICancellable) layoutEvolver).SetCancellationToken(token);
-            };
+            layoutEvolver.OnEvent += RaiseOnSimulatedAnnealingEvent;
+            layoutEvolver.OnPerturbed += (sender, layout) => NotifyPerturbed();
+            layoutEvolver.OnPerturbed += (sender, layout) => RaiseOnPerturbed(layout);
+            layoutEvolver.OnValid += (sender, layout) => RaiseOnPartialValid(layout);
+            generatorPlanner.OnLayoutGenerated += layout => RaiseOnValid(layout);
+        }
 
-            layoutEvolver.OnEvent += (sender, args) => OnSimulatedAnnealingEvent?.Invoke(sender, args);
-            layoutEvolver.OnPerturbed +=
-                (sender, layout) => OnPerturbed?.Invoke(layoutConverter.Convert(layout, false));
-            layoutEvolver.OnPerturbed += (sender, layout) => OnPerturbedInternal?.Invoke(layout);
-            layoutEvolver.OnValid += (sender, layout) => OnPartialValid?.Invoke(layoutConverter.Convert(layout, true));
-            generatorPlanner.OnLayoutGenerated += layout => OnValid?.Invoke(layoutConverter.Convert(layout, true));
+        private void InjectIntoComponents(Random random)
+        {
+            ((IRandomInjectable) layoutEvolver).InjectRandomGenerator(random);
+            ((IRandomInjectable) configurationSpaces).InjectRandomGenerator(random);
+        }
+
+        private void PropagateCancellation(CancellationToken token)
+        {
+            ((ICancellable) generatorPlanner).SetCancellationToken(token);
+            ((ICancellable) layoutEvolver).SetCancellationToken(token);
         }
 
         private FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, RoomNode<TRoom>>
@@ -246,7 +208,6 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
 
             foreach (var configuration in initialLayout.GetAllConfigurations())
             {
-                // If the configuration is from the currents cluster, it must be the dummy room
                 if (cluster.Nodes.Contains(configuration.Room))
                 {
                     initialLayout.RemoveConfiguration(configuration.Room);
@@ -258,7 +219,6 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
                 }
             }
 
-            // TODO: check for duplicate room constraints
             if (constraints != null)
             {
                 throw new InvalidOperationException();
@@ -294,82 +254,17 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
             return constraint;
         }
 
-        /// <summary>
-        /// Generates a layout.
-        /// </summary>
-        /// <returns></returns>
-        public Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>> GenerateLayout()
-        {
-            var earlyStoppingHandler = GetEarlyStoppingHandler(DateTime.Now);
+        protected override bool IsEarlyStoppingEnabled() =>
+            configuration.EarlyStopIfIterationsExceeded.HasValue ||
+            configuration.EarlyStopIfTimeExceeded.HasValue;
 
-            OnPerturbedInternal += earlyStoppingHandler;
-            var layout = generator.GenerateLayout();
-            OnPerturbedInternal -= earlyStoppingHandler;
+        protected override bool IsIterationsExceeded(int iterations) =>
+            configuration.EarlyStopIfIterationsExceeded.HasValue &&
+            iterations > configuration.EarlyStopIfIterationsExceeded;
 
-            return layout;
-        }
-
-        private Action<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>> GetEarlyStoppingHandler(
-            DateTime generatorStarted)
-        {
-            var iterations = 0;
-            var cts = new CancellationTokenSource();
-
-            if (IsEarlyStoppingEnabled())
-            {
-                generator.SetCancellationToken(cts.Token);
-            }
-
-            return layout =>
-            {
-                iterations++;
-
-                if (configuration.EarlyStopIfIterationsExceeded.HasValue &&
-                    iterations > configuration.EarlyStopIfIterationsExceeded)
-                {
-                    cts.Cancel();
-                }
-
-                if (configuration.EarlyStopIfTimeExceeded.HasValue && iterations % 100 == 0 &&
-                    DateTime.Now - generatorStarted > configuration.EarlyStopIfTimeExceeded)
-                {
-                    cts.Cancel();
-                }
-            };
-        }
-
-        private bool IsEarlyStoppingEnabled()
-        {
-            return configuration.EarlyStopIfIterationsExceeded.HasValue ||
-                   configuration.EarlyStopIfTimeExceeded.HasValue;
-        }
-
-        /// <summary>
-        /// Injects an instance of the Random class. This makes it possible to get always the same results.
-        /// </summary>
-        /// <param name="random">Random numbers generator.</param>
-        public void InjectRandomGenerator(Random random)
-        {
-            generator.InjectRandomGenerator(random);
-        }
-
-        /// <summary>
-        /// Sets a cancellation token.
-        /// </summary>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        public void SetCancellationToken(CancellationToken? cancellationToken)
-        {
-            if (configuration.EarlyStopIfIterationsExceeded.HasValue || configuration.EarlyStopIfTimeExceeded.HasValue)
-            {
-                throw new InvalidOperationException("Cannot use cancellation token when early stopping enabled");
-            }
-
-            generator.SetCancellationToken(cancellationToken);
-        }
-
-        public event Action<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>> OnPerturbed;
-        public event Action<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>> OnPartialValid;
-        public event Action<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>> OnValid;
-        public event EventHandler<SimulatedAnnealingEventArgs> OnSimulatedAnnealingEvent;
+        protected override bool IsTimeExceeded(int iterations, TimeSpan elapsed) =>
+            configuration.EarlyStopIfTimeExceeded.HasValue &&
+            iterations % 100 == 0 &&
+            elapsed > configuration.EarlyStopIfTimeExceeded;
     }
 }
