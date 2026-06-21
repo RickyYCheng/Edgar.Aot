@@ -1,18 +1,18 @@
 # Edgar.Aot — Refactor Status (Complete)
 
-Goals achieved: **flatten over-abstraction**, **digest the Legacy code**, end up with a small, AOT-friendly public surface that is fully exercised by the tests. **3rd packages are not touched.**
+Goals achieved: **flatten over-abstraction**, **digest the Legacy code**, end up with a small, AOT-friendly public surface that is fully exercised by the tests. **Vendor are not touched.**
 
 ## Final metrics
 
 | Metric | Before | After | Δ |
 |---|---|---|---|
-| `.cs` files in `src/Edgar` (excl. `3rd packages/`, `bin/`, `obj/`) | 235 | 158 | **-77 (-33%)** |
+| `.cs` files in `src/Edgar` (excl. `Vendor/`, `bin/`, `obj/`) | 235 | 158 | **-77 (-33%)** |
 | `Legacy/` files | 117 | 0 | **gone** |
 | Public interfaces | 57 | 46 | **-11** |
 | Public classes+structs+enums | (unmeasured) | 114 | — |
 | Tests | 55 passed, 1 ignored | 21 passed, 0 ignored | -34 v1 tests removed |
 | `Edgar.Legacy.*` references | pervasive | 0 | **gone** |
-| Top-level folders | 8 (Geometry, Graphs, GraphBasedGenerator, Legacy, Properties, Utils, Prototypes, 3rd packages) | 7 (**Geometry, Graphs, Generators, Algorithms, Common, Properties, 3rd packages**) | simplified |
+| Top-level folders | 8 (Geometry, Graphs, GraphBasedGenerator, Legacy, Properties, Utils, Prototypes, Vendor) | 7 (**Geometry, Graphs, Generators, Algorithms, Common, Properties, Vendor**) | simplified |
 | AOT publish (`win-x64`) | succeeded | succeeded | preserved |
 | Test pass rate | 100% | 100% | preserved |
 
@@ -34,7 +34,7 @@ src/Edgar/
   Graphs/                    data types (no behaviour)
   Properties/, bin/, obj/
   Edgar.csproj
-  3rd packages/              (BoyerMyrvold, RangeTree — read-only)
+  Vendor/              (BoyerMyrvold, RangeTree — read-only)
 ```
 
 ## Phase execution log
