@@ -40,7 +40,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D
             ConfigurationGrid2D<TRoom, EnergyData>, RoomTemplateInstanceGrid2D> layoutOperations;
         private ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>
             configurationSpaces;
-        private RoomShapesHandlerGrid2D<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>> roomShapesHandler;
+        private RoomShapesHandlerGrid2D<TRoom> roomShapesHandler;
 
         public GraphBasedGeneratorGrid2D(LevelDescriptionGrid2D<TRoom> levelDescription,
             GraphBasedGeneratorConfiguration<TRoom> configuration = null)
@@ -151,7 +151,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D
                 configuration.OptimizeCorridorConstraints);
 
             roomShapesHandler =
-                new RoomShapesHandlerGrid2D<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
+                new RoomShapesHandlerGrid2D<TRoom>(
                     geometryData.RoomTemplateInstanceToPolygonMapping,
                     levelDescriptionMapped,
                     shapesForNodes,

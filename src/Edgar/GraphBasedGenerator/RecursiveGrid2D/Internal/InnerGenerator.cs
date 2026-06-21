@@ -148,7 +148,7 @@ namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
                 configuration.OptimizeCorridorConstraints);
 
             var roomShapesHandler =
-                new RoomShapesHandlerGrid2D<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
+                new RoomShapesHandlerGrid2D<TRoom>(
                     geometryData.RoomTemplateInstanceToPolygonMapping,
                     levelDescriptionMapped,
                     shapesForNodes,
