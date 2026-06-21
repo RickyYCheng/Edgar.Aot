@@ -12,8 +12,6 @@ using Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint;
 using Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstraint;
 using Edgar.GraphBasedGenerator.Common.Constraints.MinimumDistanceConstraint;
 using Edgar.GraphBasedGenerator.Common.RoomShapeGeometry;
-using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
-using Edgar.GraphBasedGenerator.Common.Constraints;
 using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Algorithms.DataStructures.Common;
 

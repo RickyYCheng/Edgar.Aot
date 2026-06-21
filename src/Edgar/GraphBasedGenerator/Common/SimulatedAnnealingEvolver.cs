@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
-using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
 using Edgar.GraphBasedGenerator.Common.LayoutOperations;
