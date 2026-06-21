@@ -3,7 +3,6 @@ using Edgar.Legacy.Core.Doors;
 using Edgar.Legacy.Core.Doors.ManualMode;
 using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
 using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Polygons;
 
 namespace MapGeneration.Tests.Core.Doors
 {

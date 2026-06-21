@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using Edgar.GraphBasedGenerator.Common;
-using Edgar.Utils;
 
 namespace Edgar.GraphBasedGenerator.Grid2D
 {

@@ -7,7 +7,6 @@ using Edgar.Legacy.Core.ChainDecompositions;
 using Edgar.Legacy.Core.LayoutEvolvers.SimulatedAnnealing;
 using Edgar.Legacy.Core.MapDescriptions;
 using Edgar.Legacy.Utils.Interfaces;
-using Edgar.Legacy.Utils.MetaOptimization.Configurations;
 
 namespace Edgar.Legacy.Core.LayoutGenerators.DungeonGenerator
 {
@@ -15,8 +14,7 @@ namespace Edgar.Legacy.Core.LayoutGenerators.DungeonGenerator
     /// Configuration of the dungeon generator.
     /// </summary>
     /// <typeparam name="TNode"></typeparam>
-    public class DungeonGeneratorConfiguration<TNode> : IChainDecompositionConfiguration<TNode>,
-        ISimulatedAnnealingConfiguration, ISmartCloneable<DungeonGeneratorConfiguration<TNode>>
+    public class DungeonGeneratorConfiguration<TNode> : ISmartCloneable<DungeonGeneratorConfiguration<TNode>>
     {
         /// <summary>
         /// Whether non-neighboring rooms may touch (share walls) or not.

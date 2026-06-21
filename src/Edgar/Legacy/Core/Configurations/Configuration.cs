@@ -4,7 +4,7 @@ using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.Legacy.Core.Configurations.Interfaces;
 using Edgar.Legacy.Core.Configurations.Interfaces.EnergyData;
 using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Polygons;
+
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.Legacy.Core.Configurations

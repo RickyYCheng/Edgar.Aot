@@ -2,7 +2,6 @@
 using Edgar.Geometry;
 using Edgar.Legacy.Core.ConfigurationSpaces.Interfaces;
 using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Polygons;
 
 namespace Edgar.Legacy.Utils
 {

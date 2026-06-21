@@ -4,7 +4,6 @@ using System.Linq;
 using Edgar.Geometry;
 using Edgar.Legacy.Core.Doors.Interfaces;
 using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Polygons;
 
 namespace Edgar.Legacy.Core.Doors.ManualMode
 {

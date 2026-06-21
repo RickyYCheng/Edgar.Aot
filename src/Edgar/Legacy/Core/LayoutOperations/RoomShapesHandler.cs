@@ -11,7 +11,7 @@ using Edgar.Legacy.Core.Layouts.Interfaces;
 using Edgar.Legacy.Core.MapDescriptions;
 using Edgar.Legacy.Core.MapDescriptions.Interfaces;
 using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Polygons;
+
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.Legacy.Core.LayoutOperations
