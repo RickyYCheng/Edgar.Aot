@@ -20,13 +20,12 @@ namespace Edgar.GraphBasedGenerator.Common.LayoutControllers
     /// Layout operations that compute energy based on given constraints.
     /// </summary>
     public class
-        LayoutController<TLayout, TNode, TConfiguration, TShapeContainer, TEnergyData> :
+        LayoutController<TLayout, TNode, TConfiguration, TShapeContainer> :
             IChainBasedLayoutOperations<TLayout, TNode>, IRandomInjectable
         where TLayout : ILayout<TNode, TConfiguration>, ISmartCloneable<TLayout>
         where TConfiguration : IConfiguration<TShapeContainer, Vector2Int, TNode>
         , /*IMutableConfiguration<TShapeContainer, TNode>,*/
-        ISmartCloneable<TConfiguration>, IEnergyConfiguration<TEnergyData>, new()
-        where TEnergyData : IEnergyData, new()
+        ISmartCloneable<TConfiguration>, IEnergyConfiguration<EnergyData>, new()
     {
         private Random random;
         private readonly float differenceFromAverageScale = 0.4f;
@@ -37,14 +36,14 @@ namespace Edgar.GraphBasedGenerator.Common.LayoutControllers
         private readonly IRoomShapeGeometry<TConfiguration> roomShapeGeometry;
         private readonly IFixedConfigurationConstraint<TShapeContainer, Vector2Int, TNode> fixedConfigurationConstraint;
 
-        private readonly ConstraintsEvaluator<TNode, TConfiguration, TEnergyData> constraintsEvaluator;
+        private readonly ConstraintsEvaluator<TNode, TConfiguration> constraintsEvaluator;
         private readonly bool throwIfRepeatModeNotSatisfied;
         private readonly IConfigurationSpaces<TConfiguration, Vector2Int> simpleConfigurationSpaces;
 
         public LayoutController(
             int averageSize,
             ILevelDescription<TNode> levelDescription,
-            ConstraintsEvaluator<TNode, TConfiguration, TEnergyData> constraintsEvaluator,
+            ConstraintsEvaluator<TNode, TConfiguration> constraintsEvaluator,
             IRoomShapesHandler<TLayout, TNode, TShapeContainer> roomShapesHandler,
             bool throwIfRepeatModeNotSatisfied,
             IConfigurationSpaces<TConfiguration, Vector2Int> simpleConfigurationSpaces,

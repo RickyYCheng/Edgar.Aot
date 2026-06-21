@@ -9,10 +9,9 @@ using Edgar.Legacy.Core.Layouts.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint
 {
-    public class CorridorConstraint<TNode, TConfiguration, TEnergyData> : INodeConstraint<ILayout<TNode, TConfiguration>
-        , TNode, TConfiguration, TEnergyData>
-        where TConfiguration : IEnergyConfiguration<TEnergyData>
-        where TEnergyData : ICorridorConstraintData
+    public class CorridorConstraint<TNode, TConfiguration> : INodeConstraint<ILayout<TNode, TConfiguration>
+        , TNode, TConfiguration, EnergyData>
+        where TConfiguration : IEnergyConfiguration<EnergyData>
     {
         private readonly ILevelDescription<TNode> mapDescription;
         private readonly IConfigurationSpaces<TConfiguration> configurationSpaces;
@@ -33,7 +32,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint
 
         /// <inheritdoc />
         public bool ComputeEnergyData(ILayout<TNode, TConfiguration> layout, TNode node, TConfiguration configuration,
-            ref TEnergyData energyData)
+            ref EnergyData energyData)
         {
             if (mapDescription.GetRoomDescription(node).IsCorridor)
                 return true;
@@ -69,7 +68,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint
         /// <inheritdoc />
         public bool UpdateEnergyData(ILayout<TNode, TConfiguration> layout, TNode perturbedNode,
             TConfiguration oldConfiguration,
-            TConfiguration newConfiguration, TNode node, TConfiguration configuration, ref TEnergyData energyData)
+            TConfiguration newConfiguration, TNode node, TConfiguration configuration, ref EnergyData energyData)
         {
             if (mapDescription.GetRoomDescription(node).IsCorridor)
                 return true;
@@ -98,7 +97,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint
 
         /// <inheritdoc />
         public bool UpdateEnergyData(ILayout<TNode, TConfiguration> oldLayout, ILayout<TNode, TConfiguration> newLayout,
-            TNode node, ref TEnergyData energyData)
+            TNode node, ref EnergyData energyData)
         {
             if (mapDescription.GetRoomDescription(node).IsCorridor)
                 return true;

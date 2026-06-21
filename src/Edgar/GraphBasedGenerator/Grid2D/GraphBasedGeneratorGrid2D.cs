@@ -166,7 +166,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D
             // Create layout operations
             var layoutOperations =
                 new LayoutController<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>,
-                    ConfigurationGrid2D<TRoom, EnergyData>, RoomTemplateInstanceGrid2D, EnergyData>(averageRoomSize,
+                    ConfigurationGrid2D<TRoom, EnergyData>, RoomTemplateInstanceGrid2D>(averageRoomSize,
                     levelDescriptionMapped, constraintsEvaluator, roomShapesHandler,
                     configuration.ThrowIfRepeatModeNotSatisfied, configurationSpaces, roomShapeGeometry,
                     fixedConfigurationConstraint);

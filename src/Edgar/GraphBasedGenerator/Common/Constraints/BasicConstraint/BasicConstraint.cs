@@ -9,10 +9,9 @@ using Edgar.Legacy.Core.Layouts.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints.BasicConstraint
 {
-    public class BasicConstraint<TNode, TConfiguration, TEnergyData> : INodeConstraint<ILayout<TNode, TConfiguration>,
-        TNode, TConfiguration, TEnergyData>
-        where TConfiguration : IEnergyConfiguration<TEnergyData>
-        where TEnergyData : IBasicConstraintData
+    public class BasicConstraint<TNode, TConfiguration> : INodeConstraint<ILayout<TNode, TConfiguration>,
+        TNode, TConfiguration, EnergyData>
+        where TConfiguration : IEnergyConfiguration<EnergyData>
     {
         private readonly IRoomShapeGeometry<TConfiguration> roomShapeGeometry;
         private readonly IConfigurationSpaces<TConfiguration> configurationSpaces;
@@ -30,7 +29,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.BasicConstraint
         }
 
         public bool ComputeEnergyData(ILayout<TNode, TConfiguration> layout, TNode node, TConfiguration configuration,
-            ref TEnergyData energyData)
+            ref EnergyData energyData)
         {
             var isCorridor = optimizeCorridors && mapDescription.GetRoomDescription(node).IsCorridor;
 
@@ -77,7 +76,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.BasicConstraint
 
         public bool UpdateEnergyData(ILayout<TNode, TConfiguration> layout, TNode perturbedNode,
             TConfiguration oldConfiguration,
-            TConfiguration newConfiguration, TNode node, TConfiguration configuration, ref TEnergyData energyData)
+            TConfiguration newConfiguration, TNode node, TConfiguration configuration, ref EnergyData energyData)
         {
             var isCorridor = optimizeCorridors && (mapDescription.GetRoomDescription(node).IsCorridor ||
                                                    mapDescription.GetRoomDescription(perturbedNode).IsCorridor);
@@ -112,7 +111,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.BasicConstraint
         }
 
         public bool UpdateEnergyData(ILayout<TNode, TConfiguration> oldLayout, ILayout<TNode, TConfiguration> newLayout,
-            TNode node, ref TEnergyData energyData)
+            TNode node, ref EnergyData energyData)
         {
             oldLayout.GetConfiguration(node, out var oldConfiguration);
             var newOverlap = oldConfiguration.EnergyData.BasicConstraintData.Overlap;

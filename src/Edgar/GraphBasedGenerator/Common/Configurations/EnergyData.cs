@@ -10,8 +10,7 @@ namespace Edgar.GraphBasedGenerator.Common.Configurations
     /// <summary>
     /// Basic implementation of an IEnergyDataCorridors interface.
     /// </summary>
-    public struct EnergyData : IEnergyData, IBasicConstraintData, ICorridorConstraintData,
-        IMinimumDistanceConstraintData, ISmartCloneable<EnergyData>
+    public struct EnergyData : IEnergyData, ISmartCloneable<EnergyData>
     {
         /// <inheritdoc />
         public float Energy { get; set; }

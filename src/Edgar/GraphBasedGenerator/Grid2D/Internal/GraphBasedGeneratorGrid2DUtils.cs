@@ -108,7 +108,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
             return averageSize;
         }
 
-        public static ConstraintsEvaluator<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>, EnergyData>
+        public static ConstraintsEvaluator<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>
             GetConstraintsEvaluator<TRoom>(
                 ILevelDescription<RoomNode<TRoom>> levelDescription,
                 IRoomShapeGeometry<ConfigurationGrid2D<TRoom, EnergyData>> roomShapeGeometry,
@@ -127,13 +127,13 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
                     RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>,
                     EnergyData>>
                 {
-                    new BasicConstraint<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>, EnergyData>(
+                    new BasicConstraint<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
                         roomShapeGeometry,
                         configurationSpaces,
                         levelDescription,
                         optimizeCorridorConstraints
                     ),
-                    new CorridorConstraint<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>, EnergyData>(
+                    new CorridorConstraint<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
                         levelDescription,
                         configurationSpaces,
                         roomShapeGeometry
@@ -143,7 +143,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
             if (minimumRoomDistance > 0)
             {
                 stageOneConstraints.Add(
-                    new MinimumDistanceConstraint<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>, EnergyData>(
+                    new MinimumDistanceConstraint<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
                         levelDescription,
                         roomShapeGeometry,
                         minimumRoomDistance
@@ -151,7 +151,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
             }
 
             var constraintsEvaluator =
-                new ConstraintsEvaluator<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>, EnergyData>(
+                new ConstraintsEvaluator<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
                     stageOneConstraints, energyUpdater);
 
             return constraintsEvaluator;
