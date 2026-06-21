@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using Edgar.Geometry;
-using Edgar.GraphBasedGenerator.Common.Doors;
-using Edgar.GraphBasedGenerator.Grid2D;
-using Edgar.GraphBasedGenerator.Grid2D.Exceptions;
+using Edgar.Generators.Common.Doors;
+using Edgar.Generators.Grid2D;
+using Edgar.Generators.Grid2D.Exceptions;
 using Edgar.Algorithms.Algorithms.Common;
 using NUnit.Framework;
 
