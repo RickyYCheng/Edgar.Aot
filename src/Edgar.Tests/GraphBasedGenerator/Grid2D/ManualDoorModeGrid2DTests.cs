@@ -4,7 +4,7 @@ using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common.Doors;
 using Edgar.GraphBasedGenerator.Grid2D;
 using Edgar.GraphBasedGenerator.Grid2D.Exceptions;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Common;
 using NUnit.Framework;
 
 namespace Edgar.Tests.GraphBasedGenerator.Grid2D

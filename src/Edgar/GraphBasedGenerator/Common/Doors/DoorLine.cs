@@ -1,6 +1,6 @@
 ﻿using System;
 using Edgar.Geometry;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 
 namespace Edgar.GraphBasedGenerator.Common.Doors
 {

@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Edgar.Geometry;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons
+namespace Edgar.Algorithms.Algorithms.Polygons
 {
     /// <summary>
     /// Computes polygon overlap by caching polygon partitions of polygons.

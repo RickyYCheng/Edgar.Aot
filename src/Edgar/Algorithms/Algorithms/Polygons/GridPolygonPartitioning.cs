@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.Graphs;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Graphs;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.Algorithms.Graphs;
+using Edgar.Algorithms.DataStructures.Common;
 
 using RangeTree;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons
+namespace Edgar.Algorithms.Algorithms.Polygons
 {
     /// <remarks>
     /// Adapted from https://github.com/mikolalysenko/rectangle-decomposition

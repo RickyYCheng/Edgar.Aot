@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using Edgar.Graphs;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Common;
 using NUnit.Framework;
 
 namespace Edgar.Tests.Graphs

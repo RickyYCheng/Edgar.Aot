@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.Algorithms.Polygons;
+using Edgar.Algorithms.DataStructures.Common;
 
 namespace Edgar.Geometry
 {

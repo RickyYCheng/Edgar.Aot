@@ -7,7 +7,7 @@ using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Common.Doors;
 using Edgar.GraphBasedGenerator.Common.LayoutConverters;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 using Edgar.Legacy.Utils;
 using Edgar.Legacy.Utils.Interfaces;
 

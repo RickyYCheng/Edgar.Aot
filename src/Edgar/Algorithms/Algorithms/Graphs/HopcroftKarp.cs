@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Edgar.Graphs;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Graphs
+namespace Edgar.Algorithms.Algorithms.Graphs
 {
     /// <summary>
     /// Implementation of the Hopcroft-Karp algorithm.

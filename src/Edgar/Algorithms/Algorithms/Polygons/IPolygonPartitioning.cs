@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Edgar.Geometry;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons
+namespace Edgar.Algorithms.Algorithms.Polygons
 {
     /// <summary>
     /// Represents algorithms that can decompose a given polygon into rectangular partitions that 

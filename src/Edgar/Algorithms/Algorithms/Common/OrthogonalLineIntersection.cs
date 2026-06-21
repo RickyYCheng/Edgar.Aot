@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Edgar.Geometry;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Common
+namespace Edgar.Algorithms.Algorithms.Common
 {
     public class OrthogonalLineIntersection : ILineIntersection<OrthogonalLineGrid2D>
     {

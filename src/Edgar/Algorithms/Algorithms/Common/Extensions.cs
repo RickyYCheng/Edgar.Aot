@@ -1,6 +1,6 @@
 ﻿using Edgar.Graphs;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Common
+namespace Edgar.Algorithms.Algorithms.Common
 {
     public static class Extensions
     {

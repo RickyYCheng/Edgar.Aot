@@ -2,7 +2,7 @@
 using System.Collections.Immutable;
 using Edgar.Geometry;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Common
+namespace Edgar.Algorithms.Algorithms.Common
 {
     public interface ILineIntersection<TLine>
     {

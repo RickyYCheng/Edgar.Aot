@@ -15,7 +15,7 @@ using Edgar.GraphBasedGenerator.Common.RoomShapeGeometry;
 using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
 using Edgar.GraphBasedGenerator.Common.Constraints;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {

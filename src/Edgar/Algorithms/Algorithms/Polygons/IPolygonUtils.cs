@@ -1,4 +1,4 @@
-﻿namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons
+﻿namespace Edgar.Algorithms.Algorithms.Polygons
 {
     /// <summary>
     /// Represents types that can normalize given polygons.

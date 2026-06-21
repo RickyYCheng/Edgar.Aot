@@ -1,7 +1,7 @@
 ﻿using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Common.RoomShapeGeometry;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
+using Edgar.Algorithms.Algorithms.Polygons;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {

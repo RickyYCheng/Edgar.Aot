@@ -7,8 +7,8 @@ using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.Graphs;
 using Edgar.GraphBasedGenerator.Common.LayoutOperations;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.Algorithms.Common;
+using Edgar.Algorithms.DataStructures.Common;
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal

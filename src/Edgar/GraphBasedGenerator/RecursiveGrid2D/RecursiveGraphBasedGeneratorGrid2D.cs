@@ -15,8 +15,8 @@ using Edgar.GraphBasedGenerator.Common.GeneratorPlanners;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
 using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
+using Edgar.Algorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Polygons;
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.RecursiveGrid2D

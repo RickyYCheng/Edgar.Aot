@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common.Doors;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 
 namespace Edgar.GraphBasedGenerator.Common.Doors.ManualMode
 {

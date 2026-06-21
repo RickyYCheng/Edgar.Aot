@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common.ConfigurationSpaces;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Legacy.Utils;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal

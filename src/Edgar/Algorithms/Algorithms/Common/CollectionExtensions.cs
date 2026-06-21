@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Common
+namespace Edgar.Algorithms.Algorithms.Common
 {
     public static class CollectionExtensions
     {

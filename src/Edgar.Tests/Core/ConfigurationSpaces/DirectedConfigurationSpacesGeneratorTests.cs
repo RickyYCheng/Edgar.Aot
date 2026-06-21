@@ -7,8 +7,8 @@ using Edgar.GraphBasedGenerator.Grid2D.Internal;
 using Edgar.GraphBasedGenerator.Common.Doors;
 using Edgar.GraphBasedGenerator.Common.Doors.ManualMode;
 using Edgar.GraphBasedGenerator.Common.Doors.SimpleMode;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
+using Edgar.Algorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Polygons;
 using NUnit.Framework;
 
 namespace Edgar.Tests.Core.ConfigurationSpaces

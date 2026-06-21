@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
 using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Common;
 using Edgar.GraphBasedGenerator.Common.Logging;
 
-using CollectionExtensions = Edgar.Legacy.GeneralAlgorithms.Algorithms.Common.CollectionExtensions;
+using CollectionExtensions = Edgar.Algorithms.Algorithms.Common.CollectionExtensions;
 
 namespace Edgar.GraphBasedGenerator.Common.ChainDecomposition.Legacy
 {

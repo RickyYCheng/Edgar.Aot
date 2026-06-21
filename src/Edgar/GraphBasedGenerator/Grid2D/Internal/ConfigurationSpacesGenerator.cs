@@ -6,8 +6,8 @@ using Edgar.GraphBasedGenerator.Common;
 using Edgar.GraphBasedGenerator.Common.Doors;
 using Edgar.GraphBasedGenerator.Common.Doors;
 
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
+using Edgar.Algorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Polygons;
 using IRoomDescription = Edgar.GraphBasedGenerator.Common.RoomTemplates.IRoomDescription;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal

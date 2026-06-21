@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 using Edgar.Legacy.Utils;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal

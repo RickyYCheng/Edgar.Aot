@@ -2,7 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 
-namespace Edgar.Legacy.GeneralAlgorithms.DataStructures.Common
+namespace Edgar.Algorithms.DataStructures.Common
 {
     /// <summary>
     /// Two way dictionary.

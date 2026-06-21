@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Edgar.Graphs;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Graphs
+namespace Edgar.Algorithms.Algorithms.Graphs
 {
     /// <summary>
     /// Class that checks whether a graph is bipartite.

@@ -1,7 +1,7 @@
 ﻿using System;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Common;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Math
+namespace Edgar.Algorithms.Algorithms.Math
 {
     public static class IntegerGoniometric
     {

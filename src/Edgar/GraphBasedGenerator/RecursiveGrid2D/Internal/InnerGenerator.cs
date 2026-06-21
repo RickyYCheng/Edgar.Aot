@@ -16,9 +16,9 @@ using Edgar.GraphBasedGenerator.Common.GeneratorPlanners;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
 using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
-using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.Algorithms.Common;
+using Edgar.Algorithms.Algorithms.Polygons;
+using Edgar.Algorithms.DataStructures.Common;
 using Edgar.Legacy.Utils.Interfaces;
 
 using ConfigurationSpacesGenerator = Edgar.GraphBasedGenerator.Grid2D.Internal.ConfigurationSpacesGenerator;

@@ -1,4 +1,4 @@
-﻿namespace Edgar.Legacy.GeneralAlgorithms.DataStructures.Common
+﻿namespace Edgar.Algorithms.DataStructures.Common
 {
     /// <summary>
     /// Integer alias of an object of a given generic type.

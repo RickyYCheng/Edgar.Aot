@@ -2,7 +2,7 @@
 using System.Linq;
 using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
 using Edgar.Graphs;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 
 namespace Edgar.GraphBasedGenerator.Common
 {

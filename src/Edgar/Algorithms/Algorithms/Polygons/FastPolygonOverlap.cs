@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using Edgar.Geometry;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons
+namespace Edgar.Algorithms.Algorithms.Polygons
 {
     /// <summary>
     /// Computes polygon overlap by fast caching with int aliases.

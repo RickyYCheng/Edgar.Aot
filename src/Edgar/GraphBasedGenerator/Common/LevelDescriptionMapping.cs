@@ -1,6 +1,6 @@
 ﻿using System;
 using Edgar.Graphs;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 using IRoomDescription = Edgar.GraphBasedGenerator.Common.RoomTemplates.IRoomDescription;
 
 namespace Edgar.GraphBasedGenerator.Common

@@ -9,7 +9,7 @@ using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers;
 using Edgar.GraphBasedGenerator.Common.LayoutOperations;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
+using Edgar.Algorithms.DataStructures.Common;
 
 using Edgar.Legacy.Utils.Interfaces;
 

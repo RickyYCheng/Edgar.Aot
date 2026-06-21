@@ -4,7 +4,7 @@ using System.Linq;
 using Edgar.Graphs;
 using GraphPlanarityTesting.PlanarityTesting.BoyerMyrvold;
 
-namespace Edgar.Legacy.GeneralAlgorithms.Algorithms.Graphs
+namespace Edgar.Algorithms.Algorithms.Graphs
 {
     /// <summary>
     /// Utility methods for graphs
