@@ -1,4 +1,4 @@
-﻿using Edgar.Legacy.Core.Layouts.Interfaces;
+﻿using Edgar.GraphBasedGenerator.Common.Layouts;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints
 {

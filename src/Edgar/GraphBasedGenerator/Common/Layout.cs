@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using Edgar.Graphs;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common

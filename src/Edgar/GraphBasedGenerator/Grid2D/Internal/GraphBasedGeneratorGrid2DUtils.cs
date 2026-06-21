@@ -12,10 +12,9 @@ using Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint;
 using Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstraint;
 using Edgar.GraphBasedGenerator.Common.Constraints.MinimumDistanceConstraint;
 using Edgar.GraphBasedGenerator.Common.RoomShapeGeometry;
-using Edgar.Legacy.Core.ChainDecompositions;
-using Edgar.Legacy.Core.ConfigurationSpaces;
-using Edgar.Legacy.Core.Constraints.Interfaces;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
+using Edgar.GraphBasedGenerator.Common.Constraints;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Legacy.GeneralAlgorithms.DataStructures.Common;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal

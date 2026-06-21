@@ -1,4 +1,4 @@
-﻿using Edgar.Legacy.Core.LayoutConverters.Interfaces;
+﻿using Edgar.GraphBasedGenerator.Common.LayoutConverters;
 
 namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
 {

@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
-using Edgar.Legacy.Core.ChainDecompositions;
-using Edgar.Legacy.Core.LayoutEvolvers.Interfaces;
-using Edgar.Legacy.Core.LayoutEvolvers.SimulatedAnnealing;
-using Edgar.Legacy.Core.LayoutOperations.Interfaces;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
+using Edgar.GraphBasedGenerator.Common.LayoutEvolvers;
+using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
+using Edgar.GraphBasedGenerator.Common.LayoutOperations;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common

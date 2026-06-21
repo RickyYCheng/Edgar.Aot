@@ -6,8 +6,8 @@ using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
 using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Grid2D;
 using Edgar.GraphBasedGenerator.Grid2D.Internal;
-using Edgar.Legacy.Core.LayoutEvolvers.Interfaces;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+using Edgar.GraphBasedGenerator.Common.LayoutEvolvers;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal

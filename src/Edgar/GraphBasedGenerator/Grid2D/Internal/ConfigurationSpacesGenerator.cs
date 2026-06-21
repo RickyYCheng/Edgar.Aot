@@ -4,9 +4,8 @@ using System.Linq;
 using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common;
 using Edgar.GraphBasedGenerator.Common.Doors;
-using Edgar.Legacy.Core.ConfigurationSpaces;
-using Edgar.Legacy.Core.Doors;
-using Edgar.Legacy.Core.Doors.Interfaces;
+using Edgar.GraphBasedGenerator.Common.Doors;
+
 using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
 using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
 using IRoomDescription = Edgar.GraphBasedGenerator.Common.RoomTemplates.IRoomDescription;
@@ -19,14 +18,14 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
     public class ConfigurationSpacesGenerator
     {
         private readonly IPolygonOverlap<PolygonGrid2D> polygonOverlap;
-        private readonly IDoorHandler doorHandler;
+        private readonly IDoorHandler<DoorLine> doorHandler;
         private readonly ILineIntersection<OrthogonalLineGrid2D> lineIntersection;
         private readonly IPolygonUtils<PolygonGrid2D> polygonUtils;
         private readonly IDoorSocketResolver doorSocketResolver;
 
         public ConfigurationSpacesGenerator(
             IPolygonOverlap<PolygonGrid2D> polygonOverlap,
-            IDoorHandler doorHandler,
+            IDoorHandler<DoorLine> doorHandler,
             ILineIntersection<OrthogonalLineGrid2D> lineIntersection,
             IPolygonUtils<PolygonGrid2D> polygonUtils,
             IDoorSocketResolver doorSocketResolver = null)

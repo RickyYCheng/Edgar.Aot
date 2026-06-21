@@ -1,8 +1,8 @@
 ﻿using System.Linq;
 using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
-using Edgar.Legacy.Core.ChainDecompositions;
-using Edgar.Legacy.Core.LayoutGenerators.DungeonGenerator;
-using Edgar.Legacy.Core.MapDescriptions;
+using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
+using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
+
 using Edgar.Legacy.Utils.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common

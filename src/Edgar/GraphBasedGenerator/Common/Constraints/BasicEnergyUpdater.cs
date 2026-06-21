@@ -1,6 +1,6 @@
 ﻿using System;
 using Edgar.GraphBasedGenerator.Common.Configurations;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints
 {

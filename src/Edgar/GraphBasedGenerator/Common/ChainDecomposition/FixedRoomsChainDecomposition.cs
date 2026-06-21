@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using Edgar.Legacy.Core.ChainDecompositions;
-using Edgar.Legacy.Utils.Logging;
+using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
+using Edgar.GraphBasedGenerator.Common.Logging;
 
 namespace Edgar.GraphBasedGenerator.Common.ChainDecomposition
 {

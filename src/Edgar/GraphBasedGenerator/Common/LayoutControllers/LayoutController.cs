@@ -8,9 +8,9 @@ using Edgar.GraphBasedGenerator.Common.Constraints;
 using Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstraint;
 using Edgar.GraphBasedGenerator.Common.RoomShapeGeometry;
 using Edgar.Graphs;
-using Edgar.Legacy.Core.Configurations.Interfaces.EnergyData;
-using Edgar.Legacy.Core.LayoutOperations.Interfaces;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+
+using Edgar.GraphBasedGenerator.Common.LayoutOperations;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Legacy.Utils;
 using Edgar.Legacy.Utils.Interfaces;
 

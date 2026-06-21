@@ -1,8 +1,8 @@
 ﻿using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Common.RoomShapeGeometry;
 using Edgar.Graphs;
-using Edgar.Legacy.Core.Constraints.Interfaces;
-using Edgar.Legacy.Core.Layouts.Interfaces;
+using Edgar.GraphBasedGenerator.Common.Constraints;
+using Edgar.GraphBasedGenerator.Common.Layouts;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints.MinimumDistanceConstraint
 {

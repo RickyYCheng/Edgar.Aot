@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common.Doors;
-using Edgar.Legacy.Core.ConfigurationSpaces;
-using Edgar.Legacy.Core.Doors;
-using Edgar.Legacy.Core.Doors.Interfaces;
+using Edgar.GraphBasedGenerator.Common.Doors;
+
 using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
 using Edgar.Legacy.GeneralAlgorithms.Algorithms.Polygons;
 

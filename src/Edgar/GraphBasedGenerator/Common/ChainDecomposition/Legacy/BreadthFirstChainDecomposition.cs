@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
-using Edgar.Legacy.Core.ChainDecompositions;
+using Edgar.GraphBasedGenerator.Common.ChainDecomposition;
 using Edgar.Legacy.GeneralAlgorithms.Algorithms.Common;
-using Edgar.Legacy.Utils.Logging;
+using Edgar.GraphBasedGenerator.Common.Logging;
 
 using CollectionExtensions = Edgar.Legacy.GeneralAlgorithms.Algorithms.Common.CollectionExtensions;
 
