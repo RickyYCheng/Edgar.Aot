@@ -17,7 +17,7 @@ using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Algorithms.Algorithms.Polygons;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.RecursiveGrid2D
 {

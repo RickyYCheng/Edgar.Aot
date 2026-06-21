@@ -8,7 +8,7 @@ using Edgar.GraphBasedGenerator.Common.LayoutEvolvers;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing;
 using Edgar.GraphBasedGenerator.Common.LayoutOperations;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common
 {

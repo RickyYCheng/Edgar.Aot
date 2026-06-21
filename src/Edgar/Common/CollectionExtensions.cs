@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Edgar.Algorithms.DataStructures.Common;
 
-namespace Edgar.Legacy.Utils
+namespace Edgar.Common
 {
     public static class CollectionExtensions
     {

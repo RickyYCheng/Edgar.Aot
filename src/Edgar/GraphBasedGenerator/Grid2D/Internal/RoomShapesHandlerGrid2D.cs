@@ -9,7 +9,7 @@ using Edgar.GraphBasedGenerator.Common.LayoutOperations;
 using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Algorithms.DataStructures.Common;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {

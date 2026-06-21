@@ -2,7 +2,7 @@
 using Edgar.GraphBasedGenerator.Common.Configurations;
 using Edgar.GraphBasedGenerator.Common.Constraints;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints
 {

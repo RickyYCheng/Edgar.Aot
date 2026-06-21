@@ -11,8 +11,8 @@ using Edgar.Graphs;
 
 using Edgar.GraphBasedGenerator.Common.LayoutOperations;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.Utils;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common.LayoutControllers
 {

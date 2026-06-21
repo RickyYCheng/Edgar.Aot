@@ -4,7 +4,7 @@ using System.Linq;
 using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common;
 using Edgar.Algorithms.DataStructures.Common;
-using Edgar.Legacy.Utils;
+using Edgar.Common;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {

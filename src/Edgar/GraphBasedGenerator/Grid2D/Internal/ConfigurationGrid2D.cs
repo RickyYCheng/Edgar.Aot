@@ -1,7 +1,7 @@
 ﻿using Edgar.Geometry;
 using Edgar.GraphBasedGenerator.Common;
 using Edgar.GraphBasedGenerator.Common.Configurations;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {

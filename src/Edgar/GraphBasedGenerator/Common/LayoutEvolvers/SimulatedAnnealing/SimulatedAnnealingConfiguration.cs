@@ -1,4 +1,4 @@
-﻿using Edgar.Legacy.Utils.Interfaces;
+﻿using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common.LayoutEvolvers.SimulatedAnnealing
 {

@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Edgar.Graphs;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Common
 {

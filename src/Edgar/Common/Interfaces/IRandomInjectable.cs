@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Edgar.Legacy.Utils.Interfaces
+namespace Edgar.Common.Interfaces
 {
     /// <summary>
     /// Represents a class that can be injected with a random numbers generator.

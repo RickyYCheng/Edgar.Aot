@@ -16,7 +16,7 @@ using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.GraphBasedGenerator.Common.LayoutGenerators;
 using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Algorithms.Algorithms.Polygons;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 using ConfigurationSpacesGenerator = Edgar.GraphBasedGenerator.Grid2D.Internal.ConfigurationSpacesGenerator;
 
 namespace Edgar.GraphBasedGenerator.Grid2D

@@ -8,8 +8,8 @@ using Edgar.GraphBasedGenerator.Common.Doors;
 using Edgar.GraphBasedGenerator.Common.LayoutConverters;
 using Edgar.GraphBasedGenerator.Common.Layouts;
 using Edgar.Algorithms.DataStructures.Common;
-using Edgar.Legacy.Utils;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {

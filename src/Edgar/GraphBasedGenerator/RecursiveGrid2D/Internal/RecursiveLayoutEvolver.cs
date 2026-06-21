@@ -8,7 +8,7 @@ using Edgar.GraphBasedGenerator.Grid2D;
 using Edgar.GraphBasedGenerator.Grid2D.Internal;
 using Edgar.GraphBasedGenerator.Common.LayoutEvolvers;
 using Edgar.GraphBasedGenerator.Common.Layouts;
-using Edgar.Legacy.Utils.Interfaces;
+using Edgar.Common.Interfaces;
 
 namespace Edgar.GraphBasedGenerator.RecursiveGrid2D.Internal
 {

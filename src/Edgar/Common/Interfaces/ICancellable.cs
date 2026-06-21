@@ -1,6 +1,6 @@
 ﻿using System.Threading;
 
-namespace Edgar.Legacy.Utils.Interfaces
+namespace Edgar.Common.Interfaces
 {
     /// <summary>
     /// Represents types that can be cancelled by a cancellation token.
