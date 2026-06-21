@@ -9,3 +9,5 @@ using System.Runtime.InteropServices;
 
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid("8538b30d-b0c5-4bb8-8fa9-c9388e0758e7")]
+
+[assembly: InternalsVisibleTo("Edgar.Tests")]
