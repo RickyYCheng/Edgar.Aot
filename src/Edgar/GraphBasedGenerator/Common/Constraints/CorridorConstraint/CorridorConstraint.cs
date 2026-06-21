@@ -15,8 +15,8 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint
     {
         private readonly ILevelDescription<TNode> mapDescription;
         private readonly IConfigurationSpaces<TConfiguration> configurationSpaces;
-        private readonly IImmutableGraph<TNode> graphWithoutCorridors;
-        private readonly IImmutableGraph<TNode> graph;
+        private readonly UndirectedImmutableGraph<TNode> graphWithoutCorridors;
+        private readonly UndirectedImmutableGraph<TNode> graph;
         private readonly IRoomShapeGeometry<TConfiguration> roomShapeGeometry;
 
         public CorridorConstraint(ILevelDescription<TNode> mapDescription,
@@ -26,8 +26,8 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.CorridorConstraint
             this.mapDescription = mapDescription;
             this.configurationSpaces = configurationSpaces;
             this.roomShapeGeometry = roomShapeGeometry;
-            graphWithoutCorridors = mapDescription.GetGraphWithoutCorridors() as IImmutableGraph<TNode>;
-            graph = mapDescription.GetGraph() as IImmutableGraph<TNode>;
+            graphWithoutCorridors = mapDescription.GetGraphWithoutCorridors() as UndirectedImmutableGraph<TNode>;
+            graph = mapDescription.GetGraph() as UndirectedImmutableGraph<TNode>;
         }
 
         /// <inheritdoc />

@@ -21,9 +21,9 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 {
     public static class GraphBasedGeneratorGrid2DUtils
     {
-        public static IChainDecomposition<TRoom> GetChainDecomposition<TRoom>(
-            ILevelDescription<TRoom> levelDescription,
-            IFixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, TRoom> fixedConfigurationConstraint,
+        public static IChainDecomposition<RoomNode<TRoom>> GetChainDecomposition<TRoom>(
+            ILevelDescription<RoomNode<TRoom>> levelDescription,
+            FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, RoomNode<TRoom>> fixedConfigurationConstraint,
             ChainDecompositionConfiguration chainDecompositionConfiguration)
         {
             var fixedPositionRooms = levelDescription
@@ -37,16 +37,16 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 
             // Prepare chain decomposition algorithm
             chainDecompositionConfiguration = chainDecompositionConfiguration ?? new ChainDecompositionConfiguration();
-            //var chainDecomposition = new FixedRoomsChainDecomposition<TRoom>(chainDecompositionConfiguration, fixedRooms: fixedPositionRooms);
+            //var chainDecomposition = new FixedRoomsChainDecomposition<RoomNode<TRoom>>(chainDecompositionConfiguration, fixedRooms: fixedPositionRooms);
             var chainDecomposition =
-                new BreadthFirstChainDecomposition<TRoom>(chainDecompositionConfiguration,
+                new BreadthFirstChainDecomposition<RoomNode<TRoom>>(chainDecompositionConfiguration,
                     fixedRooms: fixedPositionRooms);
-            var twoStageChainDecomposition = new Common.ChainDecomposition.TwoStageChainDecomposition<TRoom>(
+            var twoStageChainDecomposition = new Common.ChainDecomposition.TwoStageChainDecomposition<RoomNode<TRoom>>(
                 levelDescription,
                 chainDecomposition
             );
             var fixedRoomsChainDecomposition =
-                new FixedRoomsChainDecompositionPreprocessing<TRoom>(fixedRooms, twoStageChainDecomposition);
+                new FixedRoomsChainDecompositionPreprocessing<RoomNode<TRoom>>(fixedRooms, twoStageChainDecomposition);
 
             return fixedRoomsChainDecomposition;
         }
@@ -151,7 +151,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
 
             var constraintsEvaluator =
                 new ConstraintsEvaluator<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>(
-                    stageOneConstraints, energyUpdater);
+                    stageOneConstraints, energyUpdater.AsDelegate());
 
             return constraintsEvaluator;
         }

@@ -22,7 +22,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D
         public List<List<TRoom>> Clusters { get; set; }
 
         // TODO: comment
-        public List<IGeneratorConstraintGrid2D<TRoom>> Constraints { get; set; }
+        public List<FixedConfigurationConstraint<TRoom>> Constraints { get; set; }
 
         /// <summary>
         /// Default room template repeat mode that is used if there is no repeat mode specified on the room template itself.

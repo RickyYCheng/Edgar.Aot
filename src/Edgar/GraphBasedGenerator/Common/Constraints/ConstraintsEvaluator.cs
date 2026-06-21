@@ -15,11 +15,11 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints
         private readonly List<INodeConstraint<ILayout<TNode, TConfiguration>, TNode, TConfiguration, EnergyData>>
             constraints;
 
-        private readonly IEnergyUpdater<TNode, TConfiguration, EnergyData> energyUpdater;
+        private readonly EnergyUpdater<TNode, TConfiguration, EnergyData> energyUpdater;
 
         public ConstraintsEvaluator(
             List<INodeConstraint<ILayout<TNode, TConfiguration>, TNode, TConfiguration, EnergyData>> constraints,
-            IEnergyUpdater<TNode, TConfiguration, EnergyData> energyUpdater)
+            EnergyUpdater<TNode, TConfiguration, EnergyData> energyUpdater)
         {
             this.constraints = constraints;
             this.energyUpdater = energyUpdater;
@@ -47,7 +47,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints
 
             energyData.IsValid = valid;
 
-            energyUpdater.UpdateEnergy(layout, configuration, ref energyData);
+            energyUpdater(layout, configuration, ref energyData);
 
             return energyData;
         }
@@ -79,7 +79,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints
 
             energyData.IsValid = valid;
 
-            energyUpdater.UpdateEnergy(layout, configuration, ref energyData);
+            energyUpdater(layout, configuration, ref energyData);
 
             return energyData;
         }
@@ -107,9 +107,8 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints
 
             energyData.IsValid = valid;
 
-            // TODO: weird
             newLayout.GetConfiguration(node, out var configuration);
-            energyUpdater.UpdateEnergy(newLayout, configuration, ref energyData);
+            energyUpdater(newLayout, configuration, ref energyData);
 
             return energyData;
         }

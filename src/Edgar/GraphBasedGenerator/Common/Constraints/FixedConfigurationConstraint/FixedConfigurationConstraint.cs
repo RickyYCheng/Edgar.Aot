@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstraint
 {
-    public class
-        FixedConfigurationConstraint<TRoomShape, TPosition, TRoom> : IFixedConfigurationConstraint<TRoomShape, TPosition
-            , RoomNode<TRoom>>
+    public sealed class
+        FixedConfigurationConstraint<TRoomShape, TPosition, TRoom>
+        where TRoom : IRoomNode
     {
         private readonly bool hasFixedShapes = false;
         private readonly bool hasFixedPositions = false;
@@ -13,8 +13,8 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstra
         private readonly ValueWrapper<TRoomShape>?[] fixedShapes;
         private readonly ValueWrapper<TPosition>?[] fixedPositions;
 
-        public FixedConfigurationConstraint(int totalRooms, Dictionary<RoomNode<TRoom>, TRoomShape> fixedShapes,
-            Dictionary<RoomNode<TRoom>, TPosition> fixedPositions)
+        public FixedConfigurationConstraint(int totalRooms, Dictionary<TRoom, TRoomShape> fixedShapes,
+            Dictionary<TRoom, TPosition> fixedPositions)
         {
             if (fixedShapes != null && fixedShapes.Count != 0)
             {
@@ -45,12 +45,12 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstra
             }
         }
 
-        public bool IsFixedShape(RoomNode<TRoom> room)
+        public bool IsFixedShape(TRoom room)
         {
             return TryGetFixedShape(room, out _);
         }
 
-        public TRoomShape GetFixeShape(RoomNode<TRoom> room)
+        public TRoomShape GetFixeShape(TRoom room)
         {
             if (!TryGetFixedShape(room, out var shape))
             {
@@ -60,7 +60,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstra
             return shape;
         }
 
-        public bool TryGetFixedShape(RoomNode<TRoom> room, out TRoomShape shape)
+        public bool TryGetFixedShape(TRoom room, out TRoomShape shape)
         {
             shape = default(TRoomShape);
 
@@ -80,12 +80,12 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstra
             return false;
         }
 
-        public bool IsFixedPosition(RoomNode<TRoom> room)
+        public bool IsFixedPosition(TRoom room)
         {
             return TryGetFixedPosition(room, out _);
         }
 
-        public TPosition GetFixedPosition(RoomNode<TRoom> room)
+        public TPosition GetFixedPosition(TRoom room)
         {
             if (!TryGetFixedPosition(room, out var position))
             {
@@ -95,7 +95,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.FixedConfigurationConstra
             return position;
         }
 
-        public bool TryGetFixedPosition(RoomNode<TRoom> room, out TPosition position)
+        public bool TryGetFixedPosition(TRoom room, out TPosition position)
         {
             position = default(TPosition);
 

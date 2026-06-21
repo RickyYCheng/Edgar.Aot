@@ -2,7 +2,7 @@
 
 namespace Edgar.GraphBasedGenerator.Grid2D
 {
-    public class FixedConfigurationConstraint<TRoom> : IGeneratorConstraintGrid2D<TRoom>
+    public class FixedConfigurationConstraint<TRoom>
     {
         // TODO: how to make it nullable?
         public TRoom Room { get; set; }

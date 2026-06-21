@@ -33,11 +33,11 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints.BasicConstraint
         {
             var isCorridor = optimizeCorridors && mapDescription.GetRoomDescription(node).IsCorridor;
 
-            var graph = layout.Graph as IImmutableGraph<TNode>;
+            var graph = layout.Graph as UndirectedImmutableGraph<TNode>;
 
             if (graph == null)
             {
-                throw new InvalidOperationException($"Layout.Graph must implement {nameof(IImmutableGraph<TNode>)}!");
+                throw new InvalidOperationException($"Layout.Graph must implement {nameof(UndirectedImmutableGraph<TNode>)}!");
             }
 
             var overlap = 0;

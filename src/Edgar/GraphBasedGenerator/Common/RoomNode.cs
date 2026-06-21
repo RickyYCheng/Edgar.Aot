@@ -2,7 +2,12 @@
 
 namespace Edgar.GraphBasedGenerator.Common
 {
-    public class RoomNode<TRoom>
+    public interface IRoomNode
+    {
+        int Id { get; }
+    }
+
+    public class RoomNode<TRoom> : IRoomNode
     {
         public TRoom Room { get; }
 

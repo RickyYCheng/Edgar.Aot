@@ -4,7 +4,7 @@ using Edgar.GraphBasedGenerator.Common.Layouts;
 
 namespace Edgar.GraphBasedGenerator.Common.Constraints
 {
-    public class BasicEnergyUpdater<TNode, TConfiguration> : IEnergyUpdater<TNode, TConfiguration, EnergyData>
+    public sealed class BasicEnergyUpdater<TNode, TConfiguration>
     {
         private readonly float energySigma;
 
@@ -13,7 +13,7 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints
             this.energySigma = energySigma;
         }
 
-        public void UpdateEnergy(ILayout<TNode, TConfiguration> layout, TConfiguration configuration,
+        public void Update(ILayout<TNode, TConfiguration> layout, TConfiguration configuration,
             ref EnergyData energyData)
         {
             energyData.Energy = 0;
@@ -23,10 +23,12 @@ namespace Edgar.GraphBasedGenerator.Common.Constraints
             energyData.Energy += energyData.MinimumDistanceConstraintData.WrongDistanceCount;
         }
 
+        public EnergyUpdater<TNode, TConfiguration, EnergyData> AsDelegate() => Update;
+
         private float ComputeEnergy(int overlap, int distance)
         {
-            return (float) (Math.Pow(Math.E, overlap / (energySigma * 625)) *
-                Math.Pow(Math.E, distance / (energySigma * 50)) - 1);
+            return (float) (Math.Pow(Math.E, overlap / (energySigma * 625f)) *
+                Math.Pow(Math.E, distance / (energySigma * 50f)) - 1);
         }
     }
 }

@@ -14,10 +14,10 @@ namespace Edgar.GraphBasedGenerator.Grid2D.Internal
     {
         private readonly IPolygonOverlap<PolygonGrid2D> polygonOverlap;
         private readonly ILineIntersection<OrthogonalLineGrid2D> lineIntersection;
-        private readonly IDoorSocketResolver doorSocketResolver;
+        private readonly DefaultDoorSocketResolver doorSocketResolver;
 
         public DirectedConfigurationSpacesGenerator(IPolygonOverlap<PolygonGrid2D> polygonOverlap,
-            ILineIntersection<OrthogonalLineGrid2D> lineIntersection, IDoorSocketResolver doorSocketResolver = null)
+            ILineIntersection<OrthogonalLineGrid2D> lineIntersection, DefaultDoorSocketResolver doorSocketResolver = null)
         {
             this.polygonOverlap = polygonOverlap;
             this.lineIntersection = lineIntersection;

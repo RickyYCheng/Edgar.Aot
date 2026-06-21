@@ -214,8 +214,8 @@ namespace Edgar.GraphBasedGenerator.Grid2D
             generatorPlanner.OnLayoutGenerated += layout => OnValid?.Invoke(layoutConverter.Convert(layout, true));
         }
 
-        private FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, TRoom>
-            GetFixedConfigurationConstraint(List<IGeneratorConstraintGrid2D<TRoom>> constraints,
+        private FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, RoomNode<TRoom>>
+            GetFixedConfigurationConstraint(List<FixedConfigurationConstraint<TRoom>> constraints,
                 Dictionary<RoomTemplateGrid2D, List<RoomTemplateInstanceGrid2D>> roomTemplateInstancesMapping)
         {
             var fixedPositions = new Dictionary<RoomNode<TRoom>, Vector2Int>();
@@ -272,7 +272,7 @@ namespace Edgar.GraphBasedGenerator.Grid2D
                 }
             }
 
-            var constraint = new FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, TRoom>(
+            var constraint = new FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, RoomNode<TRoom>>(
                 mapping.Count, fixedShapes, fixedPositions);
 
             var graph = levelDescriptionMapped.GetGraph();

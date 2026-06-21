@@ -23,6 +23,7 @@ namespace Edgar.GraphBasedGenerator.Common.LayoutControllers
         LayoutController<TLayout, TNode, TConfiguration, TShapeContainer> :
             IChainBasedLayoutOperations<TLayout, TNode>, IRandomInjectable
         where TLayout : ILayout<TNode, TConfiguration>, ISmartCloneable<TLayout>
+        where TNode : IRoomNode
         where TConfiguration : IConfiguration<TShapeContainer, Vector2Int, TNode>
         , /*IMutableConfiguration<TShapeContainer, TNode>,*/
         ISmartCloneable<TConfiguration>, IEnergyConfiguration<EnergyData>, new()
@@ -34,7 +35,7 @@ namespace Edgar.GraphBasedGenerator.Common.LayoutControllers
         private readonly IGraph<TNode> stageOneGraph;
         private readonly IRoomShapesHandler<TLayout, TNode, TShapeContainer> roomShapesHandler;
         private readonly IRoomShapeGeometry<TConfiguration> roomShapeGeometry;
-        private readonly IFixedConfigurationConstraint<TShapeContainer, Vector2Int, TNode> fixedConfigurationConstraint;
+        private readonly FixedConfigurationConstraint<TShapeContainer, Vector2Int, TNode> fixedConfigurationConstraint;
 
         private readonly ConstraintsEvaluator<TNode, TConfiguration> constraintsEvaluator;
         private readonly bool throwIfRepeatModeNotSatisfied;
@@ -48,7 +49,7 @@ namespace Edgar.GraphBasedGenerator.Common.LayoutControllers
             bool throwIfRepeatModeNotSatisfied,
             IConfigurationSpaces<TConfiguration, Vector2Int> simpleConfigurationSpaces,
             IRoomShapeGeometry<TConfiguration> roomShapeGeometry,
-            IFixedConfigurationConstraint<TShapeContainer, Vector2Int, TNode> fixedConfigurationConstraint
+            FixedConfigurationConstraint<TShapeContainer, Vector2Int, TNode> fixedConfigurationConstraint
         )
         {
             this.constraintsEvaluator = constraintsEvaluator;
