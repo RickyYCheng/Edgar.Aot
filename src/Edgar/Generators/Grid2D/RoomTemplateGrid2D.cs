@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using Edgar.Geometry;
 using Edgar.Generators.Common;
 
@@ -58,13 +59,19 @@ namespace Edgar.Generators.Grid2D
         public RoomTemplateGrid2D(PolygonGrid2D outline, IDoorModeGrid2D doors, string name = null,
             RoomTemplateRepeatMode? repeatMode = null, List<TransformationGrid2D> allowedTransformations = null)
         {
+            ArgumentNullException.ThrowIfNull(outline);
+            ArgumentNullException.ThrowIfNull(doors);
+            if (repeatMode.HasValue && !Enum.IsDefined(repeatMode.Value))
+                throw new ArgumentOutOfRangeException(nameof(repeatMode));
+            if (allowedTransformations != null &&
+                (allowedTransformations.Count == 0 || allowedTransformations.Exists(x => !Enum.IsDefined(x))))
+                throw new ArgumentException("A template needs valid transformations.", nameof(allowedTransformations));
+
             Outline = outline;
             Doors = doors;
             Name = name ?? "Room template";
             RepeatMode = repeatMode;
-            AllowedTransformations = allowedTransformations ?? new List<TransformationGrid2D>()
-                {TransformationGrid2D.Identity};
-            ;
+            AllowedTransformations = allowedTransformations ?? [TransformationGrid2D.Identity];
         }
     }
 }

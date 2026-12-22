@@ -351,4 +351,60 @@ public class GenerationStepTests
         var overlap = new PolygonOverlap();
         Assert.That(overlap.OverlapArea(square, default, square, default), Is.EqualTo(4294967296L));
     }
+
+    [Test]
+    public void InvalidInputCannotStartALayout()
+    {
+        var level = Chain(i => i, 2, false);
+        Assert.Throws<ArgumentException>(() => level.AddConnection(0, 0));
+        Assert.Throws<ArgumentException>(() => level.AddConnection(1, 0));
+        Assert.That(level.GetGraph().Edges.Count(), Is.EqualTo(1));
+        var graph = new UndirectedAdjacencyListGraph<int>();
+        graph.AddVertex(1);
+        Assert.Throws<ArgumentException>(() => graph.AddEdge(1, 1));
+        Assert.That(graph.Edges, Is.Empty);
+
+        level.MinimumRoomDistance = -1;
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GraphBasedGeneratorGrid2D<int>(level));
+        level.MinimumRoomDistance = 0;
+        level.RoomTemplateRepeatModeOverride = (RoomTemplateRepeatMode)77;
+        Assert.Throws<ArgumentException>(() => new GraphBasedGeneratorGrid2D<int>(level));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SimpleDoorModeGrid2D(-1, 0));
+        Assert.Throws<ArgumentException>(() => new RoomDescriptionGrid2D(false, [null]));
+        Assert.Throws<ArgumentException>(() => new RoomTemplateGrid2D(PolygonGrid2D.GetSquare(6),
+            new SimpleDoorModeGrid2D(1, 0), allowedTransformations: []));
+    }
+
+    [Test]
+    public void GeneratorRepeatOverrideTakesPrecedenceAndStrictFailureReleasesState()
+    {
+        var level = Chain(i => i, 2, false);
+        var g = new GraphBasedGeneratorGrid2D<int>(level,
+            new() { RepeatModeOverride = RoomTemplateRepeatMode.NoRepeat, ThrowIfRepeatModeNotSatisfied = true });
+        Assert.Throws<InvalidOperationException>(() => g.GenerateLayout());
+        Assert.That(g.IsGenerating, Is.False);
+        Assert.That(g.Step().Status, Is.EqualTo(GenerationStatus.Idle));
+        Assert.That(g.BeginGeneration());
+        g.CancelGeneration();
+        Assert.That(g.Step().Status, Is.EqualTo(GenerationStatus.Cancelled));
+    }
+
+    [Test]
+    public void NonAdjacentRoomsMayBeRequiredToHaveAGap()
+    {
+        var level = Chain(i => i, 4, false);
+        var template = level.GetRoomDescription(0).RoomTemplates[0];
+        level.Constraints =
+        [
+            new() { Room = 0, RoomTemplate = template, Position = new(0, 0) },
+            new() { Room = 1, RoomTemplate = template, Position = new(5, 0) },
+            new() { Room = 2, RoomTemplate = template, Position = new(5, 5) },
+            new() { Room = 3, RoomTemplate = template, Position = new(0, 5) },
+        ];
+        var allowed = new GraphBasedGeneratorGrid2D<int>(level);
+        Assert.That(allowed.GenerateLayout().Rooms, Has.Count.EqualTo(4));
+        var forbidden = new GraphBasedGeneratorGrid2D<int>(level, new() { RoomsCanTouch = false });
+        forbidden.BeginGeneration();
+        Assert.That(forbidden.Step(1, 0).Status, Is.EqualTo(GenerationStatus.NoSolution));
+    }
 }

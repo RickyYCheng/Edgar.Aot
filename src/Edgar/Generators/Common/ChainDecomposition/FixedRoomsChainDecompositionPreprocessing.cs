@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
 
@@ -40,20 +40,17 @@ namespace Edgar.Generators.Common.ChainDecomposition
             isWalkable = ChainDecompositionGraphUtils.MakeBorderNodesWalkable(graph, isWalkable);
 
             var components = ChainDecompositionGraphUtils.GetWalkableComponents(graph, isWalkable);
-            var listsOfChains = new List<List<Chain<TNode>>>();
+            var result = new List<Chain<TNode>>();
 
             foreach (var component in components)
             {
-                var nodes = new HashSet<TNode>();
-                component.ForEach(x => nodes.Add(x));
-
-                var subgraph =
-                    GraphAlgorithms.GetInducedSubgraph(graph, nodes, new UndirectedAdjacencyListGraph<TNode>());
-                var chains = chainDecomposition.GetChains(subgraph);
-                listsOfChains.Add(chains);
+                var subgraph = GraphAlgorithms.GetInducedSubgraph(graph, component.ToHashSet(),
+                    new UndirectedAdjacencyListGraph<TNode>());
+                foreach (var chain in chainDecomposition.GetChains(subgraph))
+                    result.Add(new Chain<TNode>(chain.Nodes, result.Count, chain.IsFromFace));
             }
 
-            return listsOfChains.SelectMany(x => x).ToList();
+            return result;
         }
     }
 }

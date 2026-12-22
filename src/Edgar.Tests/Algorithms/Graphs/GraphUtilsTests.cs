@@ -216,12 +216,13 @@ namespace GeneralAlgorithms.Tests.Algorithms.Graphs
 
                 for (var i = 0; i < 4; i++)
                 {
-                    for (var j = i; j < 5; j++)
+                    for (var j = i + 1; j < 5; j++)
                     {
                         graph.AddEdge(i, j);
                     }
                 }
 
+                Assert.That(graph.Edges.Count(), Is.EqualTo(10));
                 Assert.Throws<InvalidOperationException>(() => graphUtils.GetPlanarFaces(graph));
             }
         }

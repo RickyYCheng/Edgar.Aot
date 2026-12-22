@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -17,6 +18,16 @@ namespace Edgar.Generators.Grid2D.Internal
 {
     public static class GraphBasedGeneratorGrid2DUtils
     {
+        internal static void ValidateLevel<TRoom>(LevelDescriptionGrid2D<TRoom> level)
+        {
+            ArgumentNullException.ThrowIfNull(level);
+            if (level.MinimumRoomDistance < 0)
+                throw new ArgumentOutOfRangeException(nameof(level.MinimumRoomDistance));
+            if (level.RoomTemplateRepeatModeDefault is { } mode && !Enum.IsDefined(mode) ||
+                level.RoomTemplateRepeatModeOverride is { } policy && !Enum.IsDefined(policy))
+                throw new ArgumentException("Invalid room template repeat mode.", nameof(level));
+        }
+
         public static IChainDecomposition<RoomNode<TRoom>> GetChainDecomposition<TRoom>(
             ILevelDescription<RoomNode<TRoom>> levelDescription,
             FixedConfigurationConstraint<RoomTemplateInstanceGrid2D, Vector2Int, RoomNode<TRoom>> fixedConfigurationConstraint,

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Edgar.Generators.Common;
 
 namespace Edgar.Generators.Grid2D
@@ -18,10 +18,10 @@ namespace Edgar.Generators.Grid2D
         /// </remarks>
         public int MinimumRoomDistance { get; set; } = 0;
 
-        // TODO: remove
+        /// <summary>Ordered room groups for recursive generation.</summary>
         public List<List<TRoom>> Clusters { get; set; }
 
-        // TODO: comment
+        /// <summary>Fixed room templates, orientations and optional positions.</summary>
         public List<FixedConfigurationConstraint<TRoom>> Constraints { get; set; }
 
         /// <summary>

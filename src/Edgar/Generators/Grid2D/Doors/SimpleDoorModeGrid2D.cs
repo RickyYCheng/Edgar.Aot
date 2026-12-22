@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Edgar.Geometry;
 using Edgar.Generators.Common.Doors;
@@ -31,8 +31,8 @@ namespace Edgar.Generators.Grid2D
         /// <param name="doorSocket">See the <seealso cref="DoorSocket"/> property.</param>
         public SimpleDoorModeGrid2D(int doorLength, int cornerDistance, IDoorSocket doorSocket = null)
         {
-            if (cornerDistance < 0)
-                throw new ArgumentException("Minimum overlap must not be less than 0.", nameof(cornerDistance));
+            ArgumentOutOfRangeException.ThrowIfNegative(doorLength);
+            ArgumentOutOfRangeException.ThrowIfNegative(cornerDistance);
 
             DoorLength = doorLength;
             CornerDistance = cornerDistance;
@@ -46,7 +46,7 @@ namespace Edgar.Generators.Grid2D
 
             foreach (var line in roomShape.GetLines())
             {
-                if (line.Length < 2 * CornerDistance + DoorLength)
+                if (line.Length < 2L * CornerDistance + DoorLength)
                     continue;
 
                 lines.Add(new DoorLineGrid2D(line.Shrink(CornerDistance, CornerDistance + DoorLength), DoorLength,

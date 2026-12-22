@@ -48,6 +48,7 @@ namespace Edgar.Generators.Grid2D
         public GraphBasedGeneratorGrid2D(LevelDescriptionGrid2D<TRoom> levelDescription,
             GraphBasedGeneratorConfiguration<TRoom> configuration = null)
         {
+            GraphBasedGeneratorGrid2DUtils.ValidateLevel(levelDescription);
             this.levelDescription = levelDescription;
             this.levelDescriptionMapped = new LevelDescriptionMapping<TRoom>(levelDescription);
             this.configuration = configuration ?? new GraphBasedGeneratorConfiguration<TRoom>();
@@ -213,14 +214,15 @@ namespace Edgar.Generators.Grid2D
                 new FastGridPolygonGeometry<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>();
 
             var constraintsEvaluator = GraphBasedGeneratorGrid2DUtils.GetConstraintsEvaluator(levelDescriptionMapped,
-                roomShapeGeometry, configurationSpaces, averageRoomSize, levelDescription.MinimumRoomDistance,
+                roomShapeGeometry, configurationSpaces, averageRoomSize,
+                Math.Max(levelDescription.MinimumRoomDistance, configuration.RoomsCanTouch ? 0 : 1),
                 configuration.OptimizeCorridorConstraints);
 
             roomShapesHandler =
                 new RoomShapesHandlerGrid2D<TRoom>(
                     levelDescriptionMapped,
                     shapesForNodes,
-                    levelDescription.RoomTemplateRepeatModeOverride,
+                    configuration.RepeatModeOverride ?? levelDescription.RoomTemplateRepeatModeOverride,
                     levelDescription.RoomTemplateRepeatModeDefault
                 );
 
@@ -288,6 +290,7 @@ namespace Edgar.Generators.Grid2D
             {
                 foreach (var constraintData in constraints)
                 {
+                    ArgumentNullException.ThrowIfNull(constraintData);
                     if (!mapping.TryGetValue(constraintData.Room, out var roomNode))
                     {
                         throw new InvalidOperationException(

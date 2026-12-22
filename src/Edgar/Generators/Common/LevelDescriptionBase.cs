@@ -16,7 +16,8 @@ namespace Edgar.Generators.Common
 
         private readonly Dictionary<TRoom, TRoomDescription> roomDescriptions = [];
 
-        private readonly List<Passage> passages = [];
+        private readonly List<(TRoom Room1, TRoom Room2)> passages = [];
+        private readonly HashSet<(TRoom, TRoom)> connections = [];
 
         /// <summary>
         /// Adds a given room to the level description.
@@ -38,7 +39,8 @@ namespace Edgar.Generators.Common
         /// </summary>
         public void AddConnection(TRoom room1, TRoom room2)
         {
-            var passage = new Passage(room1, room2);
+            if (EqualityComparer<TRoom>.Default.Equals(room1, room2))
+                throw new ArgumentException("A room cannot be connected to itself.");
 
             if (!roomDescriptions.ContainsKey(room1))
             {
@@ -50,12 +52,12 @@ namespace Edgar.Generators.Common
                 throw new ArgumentException($"Map description does not contain room {room2}", nameof(room2));
             }
 
-            if (passages.Contains(passage))
+            if (connections.Contains((room2, room1)) || !connections.Add((room1, room2)))
             {
                 throw new ArgumentException("Map description already contains given connection");
             }
 
-            passages.Add(passage);
+            passages.Add((room1, room2));
         }
 
         /// <summary>
@@ -219,58 +221,6 @@ namespace Edgar.Generators.Common
                     }
                 }
             }
-        }
-
-        private class Passage
-        {
-            public TRoom Room1 { get; }
-
-            public TRoom Room2 { get; }
-
-            public Passage(TRoom room1, TRoom room2)
-            {
-                Room1 = room1;
-                Room2 = room2;
-            }
-
-            #region Equals
-
-            private bool Equals(Passage other)
-            {
-                return (EqualityComparer<TRoom>.Default.Equals(Room1, other.Room1) &&
-                        EqualityComparer<TRoom>.Default.Equals(Room2, other.Room2)) ||
-                       (EqualityComparer<TRoom>.Default.Equals(Room1, other.Room2) &&
-                        EqualityComparer<TRoom>.Default.Equals(Room2, other.Room1));
-            }
-
-            public override bool Equals(object obj)
-            {
-                if (ReferenceEquals(null, obj)) return false;
-                if (ReferenceEquals(this, obj)) return true;
-                if (obj.GetType() != this.GetType()) return false;
-                return Equals((Passage) obj);
-            }
-
-            public override int GetHashCode()
-            {
-                unchecked
-                {
-                    return (EqualityComparer<TRoom>.Default.GetHashCode(Room1) * 397) ^
-                           EqualityComparer<TRoom>.Default.GetHashCode(Room2);
-                }
-            }
-
-            public static bool operator ==(Passage left, Passage right)
-            {
-                return Equals(left, right);
-            }
-
-            public static bool operator !=(Passage left, Passage right)
-            {
-                return !Equals(left, right);
-            }
-
-            #endregion
         }
     }
 }

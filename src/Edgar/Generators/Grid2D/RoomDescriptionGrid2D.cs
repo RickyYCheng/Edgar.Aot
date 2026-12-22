@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Edgar.Generators.Common.RoomTemplates;
 
@@ -27,6 +27,9 @@ namespace Edgar.Generators.Grid2D
 
             if (roomTemplates.Count == 0)
                 throw new ArgumentException("Value cannot be an empty collection.", nameof(roomTemplates));
+
+            if (roomTemplates.Contains(null))
+                throw new ArgumentException("A room template cannot be null.", nameof(roomTemplates));
 
             IsCorridor = isCorridor;
             RoomTemplates = roomTemplates;

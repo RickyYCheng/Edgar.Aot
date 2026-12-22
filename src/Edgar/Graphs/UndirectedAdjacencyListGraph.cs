@@ -41,6 +41,9 @@ namespace Edgar.Graphs
             if (!adjacencyLists.TryGetValue(from, out var fromList) || !adjacencyLists.TryGetValue(to, out var toList))
                 throw new ArgumentException("One of the vertices does not exist");
 
+            if (EqualityComparer<T>.Default.Equals(from, to))
+                throw new ArgumentException("A vertex cannot be connected to itself.");
+
             if (fromList.Contains(to))
                 throw new ArgumentException("The edge was already added");
 

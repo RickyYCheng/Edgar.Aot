@@ -137,14 +137,15 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
                 new FastGridPolygonGeometry<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>();
 
             var constraintsEvaluator = GraphBasedGeneratorGrid2DUtils.GetConstraintsEvaluator(levelDescriptionMapped,
-                roomShapeGeometry, configurationSpaces, averageRoomSize, levelDescriptionConfig.MinimumRoomDistance,
+                roomShapeGeometry, configurationSpaces, averageRoomSize,
+                Math.Max(levelDescriptionConfig.MinimumRoomDistance, configuration.RoomsCanTouch ? 0 : 1),
                 configuration.OptimizeCorridorConstraints);
 
             var roomShapesHandler =
                 new RoomShapesHandlerGrid2D<TRoom>(
                     levelDescriptionMapped,
                     shapesForNodes,
-                    levelDescriptionConfig.RoomTemplateRepeatModeOverride,
+                    configuration.RepeatModeOverride ?? levelDescriptionConfig.RoomTemplateRepeatModeOverride,
                     levelDescriptionConfig.RoomTemplateRepeatModeDefault
                 );
 

@@ -39,6 +39,7 @@ namespace Edgar.Generators.RecursiveGrid2D
         public RecursiveGraphBasedGeneratorGrid2D(LevelDescriptionGrid2D<TRoom> levelDescription,
             GraphBasedGeneratorConfiguration<TRoom> configuration = null)
         {
+            GraphBasedGeneratorGrid2DUtils.ValidateLevel(levelDescription);
             this.levelDescription = levelDescription;
             this.levelDescriptionMapped = new LevelDescriptionMapping<TRoom>(levelDescription);
             this.configuration = configuration ?? new GraphBasedGeneratorConfiguration<TRoom>();
