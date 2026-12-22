@@ -1,30 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <PublishAot>true</PublishAot>
-    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-
-    <ProjectGuid>{8538B30D-B0C5-4BB8-8FA9-C9388E0758E7}</ProjectGuid>
-    <AssemblyTitle>MapGeneration</AssemblyTitle>
-    <Product>Edgar-DotNet</Product>
-    <Copyright>Copyright ©  2020</Copyright>
-    <PackageId>Edgar-DotNet</PackageId>
-    <Version>2.0.0-alpha.1</Version>
-    <Authors>Ondřej Nepožitek</Authors>
-    <RepositoryUrl>https://github.com/OndrejNepozitek/Edgar-DotNet</RepositoryUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Description>Graph-based procedural level generator.</Description>
-    <ComVisible>false</ComVisible>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <DocumentationFile>$(MSBuildThisFileDirectory)\bin\$(Configuration)\$(TargetFramework)\Edgar.xml</DocumentationFile>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+    <Description>Graph-based procedural level generation for .NET.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Edgar.Tests" />
-    <AssemblyAttribute Include="System.Runtime.InteropServices.GuidAttribute">
-      <_Parameter1>8538b30d-b0c5-4bb8-8fa9-c9388e0758e7</_Parameter1>
-    </AssemblyAttribute>
   </ItemGroup>
 </Project>
