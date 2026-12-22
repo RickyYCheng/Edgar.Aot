@@ -18,8 +18,4 @@
     <ProjectReference Include="..\Edgar\Edgar.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Remove="Utils\Statistics\EntropyCalculatorTests.cs" />
-  </ItemGroup>
-
 </Project>

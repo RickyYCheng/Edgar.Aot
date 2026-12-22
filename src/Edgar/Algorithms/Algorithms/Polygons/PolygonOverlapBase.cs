@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -187,239 +187,43 @@ namespace Edgar.Algorithms.Algorithms.Polygons
         public IList<Tuple<Vector2Int, bool>> OverlapAlongLine(TShape movingPolygon, TShape fixedPolygon,
             OrthogonalLineGrid2D line)
         {
-            var reverse = line.GetDirection() == OrthogonalLineGrid2D.Direction.Bottom ||
-                          line.GetDirection() == OrthogonalLineGrid2D.Direction.Left;
-
-            if (reverse)
+            // Clip the integer translations that overlap each rectangle pair. Endpoints
+            // that merely touch are free, including the last point of a reversed sweep.
+            var spans = new List<(int Start, int End)>();
+            var horizontal = line.From.Y == line.To.Y;
+            var reverse = horizontal ? line.From.X > line.To.X : line.From.Y > line.To.Y;
+            var origin = horizontal ? line.From.X : line.From.Y;
+            var fixedParts = GetDecomposition(fixedPolygon);
+            foreach (var a in GetDecomposition(movingPolygon))
+            foreach (var b in fixedParts)
             {
-                line = line.SwitchOrientation();
+                long left = (long)b.A.X - a.B.X + 1, right = (long)b.B.X - a.A.X - 1;
+                long bottom = (long)b.A.Y - a.B.Y + 1, top = (long)b.B.Y - a.A.Y - 1;
+                if (horizontal ? line.From.Y < bottom || line.From.Y > top : line.From.X < left || line.From.X > right)
+                    continue;
+
+                long first = (horizontal ? left : bottom) - origin;
+                long last = (horizontal ? right : top) - origin;
+                if (reverse)
+                    (first, last) = (-last, -first);
+                if (last >= 0 && first <= line.Length)
+                    spans.Add(((int)System.Math.Max(0, first), (int)System.Math.Min(line.Length, last)));
             }
-
-            var rotation = line.ComputeRotation();
-            var rotatedLine = line.Rotate(rotation);
-
-            var movingDecomposition = GetDecomposition(movingPolygon).Select(x => x.Rotate(rotation)).ToList();
-            var fixedDecomposition = GetDecomposition(fixedPolygon).Select(x => x.Rotate(rotation)).ToList();
-
-            var smallestX = movingDecomposition.Min(x => x.A.X);
-            var events = new List<Tuple<Vector2Int, bool>>();
-
-            // Compute the overlap for every rectangle in the decomposition of the moving polygon
-            foreach (var movingRectangle in movingDecomposition)
-            {
-                var newEvents = OverlapAlongLine(movingRectangle, fixedDecomposition, rotatedLine,
-                    movingRectangle.A.X - smallestX);
-                events = MergeEvents(events, newEvents, rotatedLine);
-            }
-
-            if (reverse)
-            {
-                events = ReverseEvents(events, rotatedLine);
-            }
-
-            return events.Select(x => Tuple.Create(x.Item1.RotateAroundCenter(-rotation), x.Item2)).ToList();
-        }
-
-        /// <summary>
-        /// Computes the overlap along a line of a given moving rectangle and a set o fixed rectangles.
-        /// </summary>
-        /// <param name="movingRectangle"></param>
-        /// <param name="fixedRectangles"></param>
-        /// <param name="line"></param>
-        /// <param name="movingRectangleOffset">Specifies the X-axis offset of a given moving rectangle.</param>
-        /// <returns></returns>
-        protected List<Tuple<Vector2Int, bool>> OverlapAlongLine(RectangleGrid2D movingRectangle,
-            IList<RectangleGrid2D> fixedRectangles, OrthogonalLineGrid2D line, int movingRectangleOffset = 0)
-        {
-            if (line.GetDirection() != OrthogonalLineGrid2D.Direction.Right)
-                throw new ArgumentException();
 
             var events = new List<Tuple<Vector2Int, bool>>();
-
-            foreach (var fixedRectangle in fixedRectangles)
+            spans.Sort();
+            for (var i = 0; i < spans.Count; ++i)
             {
-                var newEvents = OverlapAlongLine(movingRectangle, fixedRectangle, line, movingRectangleOffset);
-                events = MergeEvents(events, newEvents, line);
+                var (start, end) = spans[i];
+                while (i + 1 < spans.Count && spans[i + 1].Start <= (long)end + 1)
+                    end = System.Math.Max(end, spans[++i].End);
+
+                events.Add(Tuple.Create(line.GetNthPoint(start), true));
+                if (end < line.Length)
+                    events.Add(Tuple.Create(line.GetNthPoint(end + 1), false));
             }
 
             return events;
-        }
-
-        /// <summary>
-        /// Computes the overlap along a line of a given moving rectangle and a fixed rectangle.
-        /// </summary>
-        /// <param name="movingRectangle"></param>
-        /// <param name="fixedRectangle"></param>
-        /// <param name="line"></param>
-        /// <param name="movingRectangleOffset"></param>
-        /// <returns></returns>
-        protected List<Tuple<Vector2Int, bool>> OverlapAlongLine(RectangleGrid2D movingRectangle,
-            RectangleGrid2D fixedRectangle, OrthogonalLineGrid2D line, int movingRectangleOffset = 0)
-        {
-            if (line.GetDirection() != OrthogonalLineGrid2D.Direction.Right)
-                throw new ArgumentException();
-
-            // The smallest rectangle that covers both the first and the last position on the line of the moving rectangle
-            var boundingRectangle = new RectangleGrid2D(movingRectangle.A + line.From, movingRectangle.B + line.To);
-
-            // They cannot overlap if the bounding rectangle does not overlap with the fixed one
-            if (!DoOverlap(boundingRectangle, fixedRectangle))
-            {
-                return new List<Tuple<Vector2Int, bool>>();
-            }
-
-            var events = new List<Tuple<Vector2Int, bool>>();
-
-            if (fixedRectangle.A.X - movingRectangle.Width - movingRectangleOffset <= line.From.X)
-            {
-                events.Add(Tuple.Create(line.From, true));
-            }
-
-            if (fixedRectangle.A.X > line.From.X + movingRectangle.Width + movingRectangleOffset)
-            {
-                events.Add(Tuple.Create(
-                    new Vector2Int(fixedRectangle.A.X - movingRectangle.Width + 1 - movingRectangleOffset, line.From.Y),
-                    true));
-            }
-
-            if (fixedRectangle.B.X - movingRectangleOffset < line.To.X)
-            {
-                events.Add(Tuple.Create(new Vector2Int(fixedRectangle.B.X - movingRectangleOffset, line.From.Y),
-                    false));
-            }
-
-            return events;
-        }
-
-        /// <summary>
-        /// Reverses a given events list in a way that the line has the opposite direction.
-        /// </summary>
-        /// <param name="events"></param>
-        /// <param name="line"></param>
-        /// <returns></returns>
-        protected List<Tuple<Vector2Int, bool>> ReverseEvents(List<Tuple<Vector2Int, bool>> events,
-            OrthogonalLineGrid2D line)
-        {
-            var eventsCopy = new List<Tuple<Vector2Int, bool>>(events);
-
-            if (events.Count == 0)
-                return events;
-
-            eventsCopy.Reverse();
-            var newEvents = new List<Tuple<Vector2Int, bool>>();
-
-            if (events.Last().Item2)
-            {
-                newEvents.Add(Tuple.Create(line.To, true));
-            }
-
-            foreach (var @event in eventsCopy)
-            {
-                if (!(@event.Item1 == line.From && @event.Item2 == true))
-                {
-                    newEvents.Add(Tuple.Create(@event.Item1 - line.GetDirectionVector(), !@event.Item2));
-                }
-            }
-
-            return newEvents;
-        }
-
-        /// <summary>
-        /// Merges two lists of events.
-        /// </summary>
-        /// <param name="events1"></param>
-        /// <param name="events2"></param>
-        /// <param name="line"></param>
-        /// <returns></returns>
-        protected List<Tuple<Vector2Int, bool>> MergeEvents(List<Tuple<Vector2Int, bool>> events1,
-            List<Tuple<Vector2Int, bool>> events2, OrthogonalLineGrid2D line)
-        {
-            if (events1.Count == 0)
-                return events2;
-
-            if (events2.Count == 0)
-                return events1;
-
-            var merged = new List<Tuple<Vector2Int, bool>>();
-
-            var counter1 = 0;
-            var counter2 = 0;
-
-            var lastOverlap = false;
-            var overlap1 = false;
-            var overlap2 = false;
-
-            // Run the main loop while both lists still have elements
-            while (counter1 < events1.Count && counter2 < events2.Count)
-            {
-                var pair1 = events1[counter1];
-                var pos1 = line.Contains(pair1.Item1);
-
-                var pair2 = events2[counter2];
-                var pos2 = line.Contains(pair2.Item1);
-
-                if (pos1 <= pos2)
-                {
-                    overlap1 = pair1.Item2;
-                    counter1++;
-                }
-
-                if (pos1 >= pos2)
-                {
-                    overlap2 = pair2.Item2;
-                    counter2++;
-                }
-
-                var overlap = overlap1 || overlap2;
-
-                if (overlap != lastOverlap)
-                {
-                    if (pos1 < pos2)
-                    {
-                        merged.Add(Tuple.Create(pair1.Item1, overlap));
-                    }
-                    else
-                    {
-                        merged.Add(Tuple.Create(pair2.Item1, overlap));
-                    }
-                }
-
-                lastOverlap = overlap;
-            }
-
-            // Add remaining elements from the first list
-            if (events2.Last().Item2 != true)
-            {
-                while (counter1 < events1.Count)
-                {
-                    var pair = events1[counter1];
-
-                    if (merged.Last().Item2 != pair.Item2)
-                    {
-                        merged.Add(pair);
-                    }
-
-                    counter1++;
-                }
-            }
-
-            // Add remaining elements from the second list
-            if (events1.Last().Item2 != true)
-            {
-                while (counter2 < events2.Count)
-                {
-                    var pair = events2[counter2];
-
-                    if (merged.Last().Item2 != pair.Item2)
-                    {
-                        merged.Add(pair);
-                    }
-
-                    counter2++;
-                }
-            }
-
-            return merged;
         }
 
         /// <summary>

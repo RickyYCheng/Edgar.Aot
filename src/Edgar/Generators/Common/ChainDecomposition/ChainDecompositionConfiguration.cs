@@ -1,5 +1,4 @@
-﻿using Edgar.Generators.Common.ChainDecomposition;
-using Edgar.Generators.Common.ChainDecomposition.Legacy;
+using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Common.Interfaces;
 
 namespace Edgar.Generators.Common.ChainDecomposition

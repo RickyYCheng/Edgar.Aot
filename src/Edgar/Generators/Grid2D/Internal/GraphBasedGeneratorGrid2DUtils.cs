@@ -1,9 +1,8 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.Generators.Common;
 using Edgar.Generators.Common.ChainDecomposition;
-using Edgar.Generators.Common.ChainDecomposition.Legacy;
 using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.ConfigurationSpaces;
 using Edgar.Generators.Common.Constraints;
@@ -49,7 +48,7 @@ namespace Edgar.Generators.Grid2D.Internal
             return fixedRoomsChainDecomposition;
         }
 
-        public static Dictionary<TRoom, List<WeightedShape>> GetLegacyShapesForNodes<TRoom>(
+        public static Dictionary<TRoom, List<WeightedShape>> GetShapesForNodes<TRoom>(
             ILevelDescription<TRoom> levelDescription,
             LevelGeometryData<TRoom> geometryData
         )
@@ -77,7 +76,7 @@ namespace Edgar.Generators.Grid2D.Internal
             return shapesForNodes;
         }
 
-        public static int GetLegacyAverageSize<TRoom>(
+        public static int GetAverageSize<TRoom>(
             ILevelDescription<TRoom> levelDescription,
             Dictionary<TRoom, List<WeightedShape>> shapesForNodes
         )

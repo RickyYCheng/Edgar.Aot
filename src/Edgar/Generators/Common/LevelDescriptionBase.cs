@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.Serialization;
 using Edgar.Generators.Common.RoomTemplates;
 using Edgar.Graphs;
 
@@ -15,23 +14,9 @@ namespace Edgar.Generators.Common
         /// </summary>
         public string Name { get; set; }
 
-        private Dictionary<TRoom, TRoomDescription> roomDescriptions = [];
-
-        private List<KeyValuePair<TRoom, TRoomDescription>> roomDescriptionsList;
+        private readonly Dictionary<TRoom, TRoomDescription> roomDescriptions = [];
 
         private readonly List<Passage> passages = [];
-
-        [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            roomDescriptions = roomDescriptionsList.ToDictionary(x => x.Key, x => x.Value);
-        }
-
-        [OnSerializing]
-        private void OnSerializing(StreamingContext context)
-        {
-            roomDescriptionsList = [.. roomDescriptions];
-        }
 
         /// <summary>
         /// Adds a given room to the level description.

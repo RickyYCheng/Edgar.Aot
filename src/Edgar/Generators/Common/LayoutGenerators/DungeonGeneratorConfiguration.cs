@@ -1,8 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Generators.Common;
-using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.LayoutEvolvers.SimulatedAnnealing;
 
@@ -103,7 +102,7 @@ namespace Edgar.Generators.Common.LayoutGenerators
                 RepeatModeOverride = RepeatModeOverride,
                 ThrowIfRepeatModeNotSatisfied = ThrowIfRepeatModeNotSatisfied,
                 ChainDecompositionConfiguration = ChainDecompositionConfiguration.SmartClone(),
-                Chains = Chains?.Select(x => new Chain<TNode>(x.Nodes.ToList(), x.Number)).ToList(),
+                Chains = Chains?.Select(x => new Chain<TNode>(x.Nodes.ToList(), x.Number, x.IsFromFace)).ToList(),
                 SimulatedAnnealingConfiguration = SimulatedAnnealingConfiguration.SmartClone(),
                 SimulatedAnnealingMaxBranching = SimulatedAnnealingMaxBranching,
             };
@@ -151,7 +150,7 @@ namespace Edgar.Generators.Common.LayoutGenerators
                    && RepeatModeOverride == other.RepeatModeOverride
                    && ThrowIfRepeatModeNotSatisfied == other.ThrowIfRepeatModeNotSatisfied
                    && Equals(ChainDecompositionConfiguration, other.ChainDecompositionConfiguration)
-                   && Chains.SequenceEqual(other.Chains)
+                   && (Chains == null ? other.Chains == null : other.Chains != null && Chains.SequenceEqual(other.Chains))
                    && Equals(SimulatedAnnealingConfiguration, other.SimulatedAnnealingConfiguration)
                    && SimulatedAnnealingMaxBranching == other.SimulatedAnnealingMaxBranching;
         }

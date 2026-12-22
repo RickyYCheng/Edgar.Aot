@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using Edgar.Generators.Common.ChainDecomposition;
+using System.Linq;
 using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.LayoutGenerators;
 
@@ -19,10 +18,10 @@ namespace Edgar.Generators.Common
                 RoomsCanTouch = RoomsCanTouch,
                 EarlyStopIfIterationsExceeded = EarlyStopIfIterationsExceeded,
                 EarlyStopIfTimeExceeded = EarlyStopIfTimeExceeded,
-                RepeatModeOverride = RoomTemplateRepeatMode.NoImmediate,
+                RepeatModeOverride = RepeatModeOverride,
                 ThrowIfRepeatModeNotSatisfied = ThrowIfRepeatModeNotSatisfied,
                 ChainDecompositionConfiguration = ChainDecompositionConfiguration.SmartClone(),
-                Chains = Chains?.Select(x => new Chain<TNode>(x.Nodes.ToList(), x.Number)).ToList(),
+                Chains = Chains?.Select(x => new Chain<TNode>(x.Nodes.ToList(), x.Number, x.IsFromFace)).ToList(),
                 SimulatedAnnealingConfiguration = SimulatedAnnealingConfiguration.SmartClone(),
                 SimulatedAnnealingMaxBranching = SimulatedAnnealingMaxBranching,
 

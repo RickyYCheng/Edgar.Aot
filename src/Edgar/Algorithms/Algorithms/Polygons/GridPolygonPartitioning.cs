@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -634,10 +634,6 @@ namespace Edgar.Algorithms.Algorithms.Polygons
             public bool Concave;
 
             public bool Visited;
-            public int Number;
-
-            private Vertex next;
-            private Vertex prev;
 
             public Vertex Next;
 

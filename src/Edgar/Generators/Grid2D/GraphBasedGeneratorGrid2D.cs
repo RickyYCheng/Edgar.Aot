@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -134,10 +134,10 @@ namespace Edgar.Generators.Grid2D
                 .Any(x => x.Type != DoorType.Undirected);
 
             var shapesForNodes =
-                GraphBasedGeneratorGrid2DUtils.GetLegacyShapesForNodes(levelDescriptionMapped, geometryData);
+                GraphBasedGeneratorGrid2DUtils.GetShapesForNodes(levelDescriptionMapped, geometryData);
 
             var averageRoomSize =
-                GraphBasedGeneratorGrid2DUtils.GetLegacyAverageSize(levelDescriptionMapped, shapesForNodes);
+                GraphBasedGeneratorGrid2DUtils.GetAverageSize(levelDescriptionMapped, shapesForNodes);
 
             configurationSpaces =
                 new ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>(

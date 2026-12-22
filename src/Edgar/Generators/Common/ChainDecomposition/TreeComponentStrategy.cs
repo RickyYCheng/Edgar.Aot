@@ -1,4 +1,4 @@
-﻿namespace Edgar.Generators.Common.ChainDecomposition.Legacy
+namespace Edgar.Generators.Common.ChainDecomposition
 {
     /// <summary>
     /// Chain decomposition strategy.

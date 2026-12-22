@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using Edgar.Generators.Common.ChainDecomposition;
+using System.Collections.Generic;
 using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.LayoutEvolvers;
 

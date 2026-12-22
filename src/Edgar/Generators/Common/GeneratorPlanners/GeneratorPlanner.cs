@@ -1,8 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.GeneratorPlanners;
 using Edgar.Generators.Common.LayoutEvolvers;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
@@ -8,7 +8,7 @@ using Edgar.Generators.Common.Logging;
 
 using CollectionExtensions = Edgar.Algorithms.Algorithms.Common.CollectionExtensions;
 
-namespace Edgar.Generators.Common.ChainDecomposition.Legacy
+namespace Edgar.Generators.Common.ChainDecomposition
 {
     /// <summary>
     /// Breadth-first search guided chain decomposition
@@ -31,7 +31,7 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
             this.mergeSmallChains = mergeSmallChains;
             this.startTreeWithMultipleVertices = startTreeWithMultipleVertices;
             this.treeComponentStrategy = treeComponentStrategy;
-            this.logger = logger ?? new Logger();
+            this.logger = logger;
         }
 
         public BreadthFirstChainDecomposition(ChainDecompositionConfiguration configuration, Logger logger = null,
@@ -43,7 +43,7 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
             this.startTreeWithMultipleVertices = configuration.StartTreeWithMultipleVertices;
             this.treeComponentStrategy = configuration.TreeComponentStrategy;
             this.preferSmallCycles = configuration.PreferSmallCycles;
-            this.logger = logger ?? new Logger();
+            this.logger = logger;
         }
 
         /// <inheritdoc />
@@ -66,12 +66,10 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
             }
 
             var chains = decomposition.GetFinalDecomposition();
-            logger.WriteLine("Final decomposition:");
-            foreach (var chain in chains)
+            if (logger != null)
             {
-                logger.WriteLine($"[{string.Join(",", chain.Nodes)}]");
+                foreach (var chain in chains) logger.WriteLine($"[{string.Join(",", chain.Nodes)}]");
             }
-
             return chains;
         }
 
@@ -107,8 +105,8 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
                     MinimumNeighborChainNumber = 0,
                 };
 
-                logger.WriteLine("Starting with cycle");
-                logger.WriteLine(cycleComponent);
+                logger?.WriteLine("Starting with cycle");
+                logger?.WriteLine(cycleComponent);
 
                 return decomposition.AddChain(cycleComponent.Nodes, true);
             }
@@ -118,8 +116,8 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
                 : Graph.Vertices.First(x => Graph.GetNeighbors(x).Count() == 1);
             var treeComponent = GetTreeComponent(decomposition, startingNode);
 
-            logger.WriteLine("Starting with tree");
-            logger.WriteLine(treeComponent);
+            logger?.WriteLine("Starting with tree");
+            logger?.WriteLine(treeComponent);
 
             return decomposition.AddChain(treeComponent.Nodes, false);
         }
@@ -208,17 +206,6 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
                 }
             }
 
-            logger.WriteLine();
-            logger.WriteLine("Extending decomposition");
-            logger.WriteLine("Candidates:");
-
-            foreach (var component in components)
-            {
-                logger.WriteLine(component);
-            }
-
-            logger.WriteLine();
-
             var cycleComponents = components.Where(x => x.IsFromFace).ToList();
             if (cycleComponents.Count != 0)
             {
@@ -227,8 +214,8 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
                     : CollectionExtensions.MaxBy(cycleComponents, x => x.Nodes.Count);
                 var nextCycle = cycleComponents[nextCycleIndex];
 
-                logger.WriteLine("Adding smallest cycle component");
-                logger.WriteLine(nextCycle);
+                logger?.WriteLine("Adding smallest cycle component");
+                logger?.WriteLine(nextCycle);
 
                 return decomposition.AddChain(nextCycle.Nodes, true);
             }
@@ -257,8 +244,8 @@ namespace Edgar.Generators.Common.ChainDecomposition.Legacy
                 }
             }
 
-            logger.WriteLine("Adding biggest oldest tree component");
-            logger.WriteLine(biggestTree);
+            logger?.WriteLine("Adding biggest oldest tree component");
+            logger?.WriteLine(biggestTree);
 
             return decomposition.AddChain(biggestTree.Nodes, false);
         }

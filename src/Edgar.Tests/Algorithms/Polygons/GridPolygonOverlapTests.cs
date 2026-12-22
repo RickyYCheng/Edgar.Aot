@@ -239,6 +239,35 @@ namespace GeneralAlgorithms.Tests.Algorithms.Polygons
         }
 
         [Test]
+        public void SweepMatchesPointwiseOverlapInBothDirections()
+        {
+            var moving = GetLShape() + new Vector2Int(-2, 3);
+            var fixedRoom = PolygonGrid2D.GetRectangle(3, 4) + new Vector2Int(1, 2);
+            var zero = new Vector2Int(0, 0);
+            foreach (var step in new[] { new Vector2Int(1, 0), new Vector2Int(0, 1) })
+            foreach (var length in new[] { 1, 3, 11 })
+            for (var x = -9; x <= 9; x++)
+            for (var y = -9; y <= 9; y++)
+            {
+                var a = new Vector2Int(x, y);
+                var sweep = new OrthogonalLineGrid2D(a, a + length * step);
+                foreach (var line in new[] { sweep, sweep.SwitchOrientation() })
+                {
+                    var expected = new List<Tuple<Vector2Int, bool>>();
+                    var blocked = false;
+                    foreach (var point in line.GetPoints())
+                    {
+                        var overlap = polygonOverlap.DoOverlap(moving, point, fixedRoom, zero);
+                        if (blocked != overlap)
+                            expected.Add(Tuple.Create(point, overlap));
+                        blocked = overlap;
+                    }
+                    Assert.That(polygonOverlap.OverlapAlongLine(moving, fixedRoom, line), Is.EqualTo(expected), line.ToString());
+                }
+            }
+        }
+
+        [Test]
         public void OverlapAlongLine_Rectangles_NonOverlapping()
         {
             var p1 = PolygonGrid2D.GetSquare(5);

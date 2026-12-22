@@ -1,10 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.Generators.Common.Doors;
 using Edgar.Generators.Grid2D;
 using Edgar.Generators.Grid2D.Internal;
-using Edgar.Generators.Common.Doors;
 using Edgar.Generators.Common.Doors.ManualMode;
 using Edgar.Generators.Common.Doors.SimpleMode;
 using Edgar.Algorithms.Algorithms.Common;

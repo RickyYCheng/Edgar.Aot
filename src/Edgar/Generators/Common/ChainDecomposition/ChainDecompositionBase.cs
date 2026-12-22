@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
 using Edgar.Algorithms.Algorithms.Graphs;
 
-namespace Edgar.Generators.Common.ChainDecomposition.Legacy
+namespace Edgar.Generators.Common.ChainDecomposition
 {
     /// <inheritdoc />
     /// <summary>

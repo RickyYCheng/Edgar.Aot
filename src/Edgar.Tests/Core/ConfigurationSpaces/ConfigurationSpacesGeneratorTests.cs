@@ -27,6 +27,33 @@ namespace Edgar.Tests.Core.ConfigurationSpaces
                 new GridPolygonUtils());
         }
 
+        // Regression from Edgar-DotNet and edgar.defold. The corridor fits the near
+        // door, but the ledge around the far door occupies part of the passage.
+        [Test]
+        public void CorridorCannotIntersectTheFarRoom()
+        {
+            var elbow = new PolygonGrid2D(new Vector2Int[] {
+                new(0, 1), new(0, 2), new(2, 2), new(2, 0), new(1, 0), new(1, 1)
+            });
+            var notch = new ManualDoorModeGrid2D(new List<DoorGrid2D> { new(new(1, 1), new(0, 1)) });
+            var ports = new ManualDoorModeGrid2D(new List<DoorGrid2D> {
+                new(new(0, 0), new(1, 0)), new(new(0, 2), new(1, 2))
+            });
+            var result = generator.GetConfigurationSpaceOverCorridor(elbow, notch,
+                PolygonGrid2D.GetSquare(5), new SimpleDoorModeGrid2D(1, 0), PolygonGrid2D.GetSquare(2), ports);
+            Assert.That(result.Lines, Is.Empty);
+        }
+
+        [Test]
+        public void TwoFacingsOfOneCornerCannotServeBothCorridorEndpoints()
+        {
+            var room = PolygonGrid2D.GetSquare(5);
+            var mode = new SimpleDoorModeGrid2D(0, 0);
+            var corner = new ManualDoorModeGrid2D(new List<DoorGrid2D> { new(new(0, 0), new(0, 0)) });
+            var result = generator.GetConfigurationSpaceOverCorridor(room, mode, room, mode, PolygonGrid2D.GetSquare(2), corner);
+            Assert.That(result.Lines, Is.Empty);
+        }
+
         [Test]
         public void GetRoomTemplateInstances_SquareIdentity_ReturnsOneInstance()
         {

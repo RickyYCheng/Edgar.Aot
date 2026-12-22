@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -17,7 +17,6 @@ namespace Edgar.Generators.Grid2D.Internal
     public class ConfigurationSpacesGenerator
     {
         private readonly IPolygonOverlap<PolygonGrid2D> polygonOverlap;
-        private readonly IDoorHandler<DoorLine> doorHandler;
         private readonly ILineIntersection<OrthogonalLineGrid2D> lineIntersection;
         private readonly IPolygonUtils<PolygonGrid2D> polygonUtils;
         private readonly DefaultDoorSocketResolver doorSocketResolver;
@@ -30,18 +29,11 @@ namespace Edgar.Generators.Grid2D.Internal
             DefaultDoorSocketResolver doorSocketResolver = null)
         {
             this.polygonOverlap = polygonOverlap;
-            this.doorHandler = doorHandler;
             this.lineIntersection = lineIntersection;
             this.polygonUtils = polygonUtils;
             this.doorSocketResolver = doorSocketResolver ?? new DefaultDoorSocketResolver();
         }
 
-        private bool AreSocketsCompatible(IDoorSocket socket1, IDoorSocket socket2)
-        {
-            return doorSocketResolver.AreCompatible(socket1, socket2);
-        }
-
-        // TODO: remove when possible
         public Dictionary<Tuple<TNode, TNode>, IRoomDescription> GetNodesToCorridorMapping<TNode>(
             ILevelDescription<TNode> mapDescription)
         {
@@ -103,164 +95,128 @@ namespace Edgar.Generators.Grid2D.Internal
             List<DoorLineGrid2D> doorLines, PolygonGrid2D fixedPolygon, List<DoorLineGrid2D> fixedDoorLines,
             PolygonGrid2D corridor, List<DoorLineGrid2D> corridorDoorLines)
         {
-            var fixedAndCorridorConfigurationSpace =
-                GetConfigurationSpace(corridor, corridorDoorLines, fixedPolygon, fixedDoorLines);
-            var newCorridorDoorLines = new List<DoorLineGrid2D>();
-            corridorDoorLines = DoorUtils.MergeDoorLines(corridorDoorLines);
+            return OverCorridor(polygon, doorLines, fixedPolygon, fixedDoorLines, corridor, corridorDoorLines, null);
+        }
 
-            foreach (var corridorPositionLine in fixedAndCorridorConfigurationSpace.Lines)
+        internal ConfigurationSpace OverCorridor(PolygonGrid2D moving, List<DoorLineGrid2D> movingDoors,
+            PolygonGrid2D fixedRoom, List<DoorLineGrid2D> fixedDoors, PolygonGrid2D corridor,
+            List<DoorLineGrid2D> corridorDoors, ConfigurationSpaceDirection? direction)
+        {
+            // Keep the door that produced each interval until the two legs have been paired.
+            var entry = Placements(corridor, corridorDoors, fixedRoom, fixedDoors, direction, true);
+            var exit = Placements(moving, movingDoors, corridor, corridorDoors, direction, false);
+            var lines = new List<OrthogonalLineGrid2D>();
+            foreach (var (outgoing, exitDoor) in exit)
+            foreach (var (incoming, entryDoor) in entry)
             {
-                foreach (var corridorDoorLine in corridorDoorLines)
+                if (entryDoor.Equals(exitDoor) ||
+                    (entryDoor.Length == 0 && exitDoor.Length == 0 && entryDoor.Line.Length == 0 &&
+                     exitDoor.Line.Length == 0 && entryDoor.Line.From == exitDoor.Line.From))
+                    continue;
+
+                var x = incoming.GetNormalized();
+                var y = outgoing.GetNormalized();
+                if (x.Length < y.Length)
+                    (x, y) = (y, x);
+
+                // Parallel translations span an interval. Perpendicular ones span a rectangle.
+                if (y.Length == 0 || x.GetDirection() == y.GetDirection())
                 {
-                    var rotation = corridorDoorLine.Line.ComputeRotation();
-                    var rotatedLine = corridorDoorLine.Line.Rotate(rotation);
-                    var rotatedCorridorLine = corridorPositionLine.Rotate(rotation).GetNormalized();
-
-                    if (rotatedCorridorLine.GetDirection() == OrthogonalLineGrid2D.Direction.Right)
-                    {
-                        var correctPositionLine = (rotatedCorridorLine + rotatedLine.From);
-                        var correctLengthLine = new OrthogonalLineGrid2D(correctPositionLine.From,
-                            correctPositionLine.To + rotatedLine.Length * rotatedLine.GetDirectionVector(),
-                            rotatedCorridorLine.GetDirection());
-                        var correctRotationLine = correctLengthLine.Rotate(-rotation);
-
-                        // TODO: problem with corridors overlapping
-                        newCorridorDoorLines.Add(new DoorLineGrid2D(correctRotationLine, corridorDoorLine.Length,
-                            corridorDoorLine.DoorSocket, corridorDoorLine.Type));
-                    }
-                    else if (rotatedCorridorLine.GetDirection() == OrthogonalLineGrid2D.Direction.Top)
-                    {
-                        foreach (var corridorPosition in rotatedCorridorLine.GetPoints())
-                        {
-                            var transformedDoorLine = rotatedLine + corridorPosition;
-                            var newDoorLine = transformedDoorLine.Rotate(-rotation);
-
-                            // TODO: problem with corridors overlapping
-                            // TODO: problem with too many small lines instead of bigger lines
-                            newCorridorDoorLines.Add(new DoorLineGrid2D(newDoorLine, corridorDoorLine.Length,
-                                corridorDoorLine.DoorSocket, corridorDoorLine.Type));
-                        }
-                    }
+                    var sum = new OrthogonalLineGrid2D(x.From + y.From, x.To + y.To, x.GetDirection());
+                    if (sum.Length != 0 && outgoing.GetDirection() == OrthogonalLineGrid2D.GetOppositeDirection(sum.GetDirection()))
+                        sum = sum.SwitchOrientation();
+                    AddNonOverlapping(moving, fixedRoom, sum, lines);
+                }
+                else
+                {
+                    foreach (var point in y.GetPoints())
+                        AddNonOverlapping(moving, fixedRoom, x + point, lines);
                 }
             }
 
-            var configurationSpace = GetConfigurationSpace(polygon, doorLines, fixedPolygon, newCorridorDoorLines);
-            // configurationSpace.ReverseDoors = null;
-
-            return new ConfigurationSpace()
-            {
-                Lines = configurationSpace.Lines.ToList()
-            };
+            return new ConfigurationSpace { Lines = lineIntersection.RemoveIntersections(lines) };
         }
 
-        private ConfigurationSpaceGrid2D GetConfigurationSpace(PolygonGrid2D polygon, List<DoorLineGrid2D> doorLines,
-            PolygonGrid2D fixedCenter, List<DoorLineGrid2D> doorLinesFixed, List<int> offsets = null)
+        private List<(OrthogonalLineGrid2D, DoorLineGrid2D)> Placements(PolygonGrid2D moving,
+            List<DoorLineGrid2D> movingDoors, PolygonGrid2D fixedRoom, List<DoorLineGrid2D> fixedDoors,
+            ConfigurationSpaceDirection? direction, bool entering)
         {
-            if (offsets != null && offsets.Count == 0)
+            var result = new List<(OrthogonalLineGrid2D, DoorLineGrid2D)>();
+            var parts = new List<OrthogonalLineGrid2D>();
+            foreach (var source in Sources(movingDoors, fixedDoors, direction, null))
+            {
+                parts.Clear();
+                AddNonOverlapping(moving, fixedRoom, source.ConfigurationSpaceLine, parts);
+                foreach (var line in parts)
+                    result.Add((line, entering ? source.OtherDoorLine : source.DoorLine));
+            }
+
+            return result;
+        }
+
+        private IEnumerable<ConfigurationSpaceSourceGrid2D> Sources(List<DoorLineGrid2D> movingDoors,
+            List<DoorLineGrid2D> fixedDoors, ConfigurationSpaceDirection? direction, List<int> offsets)
+        {
+            if (offsets is { Count: 0 })
                 throw new ArgumentException("There must be at least one offset if they are set", nameof(offsets));
 
-            var configurationSpaceLines = new List<OrthogonalLineGrid2D>();
-            var reverseDoor = new List<ConfigurationSpaceSourceGrid2D>();
-
-            doorLines = DoorUtils.MergeDoorLines(doorLines);
-            doorLinesFixed = DoorUtils.MergeDoorLines(doorLinesFixed);
-
-            // One list for every direction
-            // TODO: maybe use dictionary instead of array?
-            var lines = new List<DoorLineGrid2D>[5];
-
-            // Init array
-            for (var i = 0; i < lines.Length; i++)
+            var forward = direction == ConfigurationSpaceDirection.FromFixedToMoving;
+            var merged = DoorUtils.MergeDoorLines(fixedDoors);
+            foreach (var a in DoorUtils.MergeDoorLines(movingDoors))
             {
-                lines[i] = new List<DoorLineGrid2D>();
-            }
+                if (direction.HasValue && a.Type == (forward ? DoorType.Exit : DoorType.Entrance))
+                    continue;
 
-            // Populate lists with lines
-            foreach (var line in doorLinesFixed)
-            {
-                lines[(int) line.Line.GetDirection()].Add(line);
-            }
-
-            foreach (var doorLine in doorLines)
-            {
-                var line = doorLine.Line;
-                var oppositeDirection = OrthogonalLineGrid2D.GetOppositeDirection(line.GetDirection());
-                var rotation = line.ComputeRotation();
-                var rotatedLine = line.Rotate(rotation);
-                var correspondingLines = lines[(int) oppositeDirection]
-                    .Where(x => x.Length == doorLine.Length && AreSocketsCompatible(x.DoorSocket, doorLine.DoorSocket))
-                    .Select(x => new DoorLineGrid2D(x.Line.Rotate(rotation), x.Length, x.DoorSocket, x.Type));
-
-                foreach (var cDoorLine in correspondingLines)
+                var step = -1 * a.Line.GetDirectionVector();
+                foreach (var b in merged)
                 {
-                    var cline = cDoorLine.Line;
-                    var y = cline.From.Y - rotatedLine.From.Y;
-                    var from = new Vector2Int(cline.From.X - rotatedLine.To.X + (rotatedLine.Length - doorLine.Length),
-                        y);
-                    var to = new Vector2Int(cline.To.X - rotatedLine.From.X - (rotatedLine.Length + doorLine.Length),
-                        y);
+                    if (direction.HasValue && b.Type == (forward ? DoorType.Entrance : DoorType.Exit))
+                        continue;
+                    if (a.Length != b.Length || b.Line.GetDirectionVector() != step ||
+                        !doorSocketResolver.AreCompatible(a.DoorSocket, b.DoorSocket))
+                        continue;
 
-                    if (from.X < to.X) continue;
-
-                    if (offsets == null)
+                    var origin = b.Line.From - a.Line.From + b.Length * step;
+                    for (var i = 0; i < (offsets?.Count ?? 1); ++i)
                     {
-                        var resultLine =
-                            new OrthogonalLineGrid2D(from, to, OrthogonalLineGrid2D.Direction.Left).Rotate(-rotation);
-                        var configurationSpaceSource = new ConfigurationSpaceSourceGrid2D(
-                            resultLine,
-                            new DoorLineGrid2D(
-                                cDoorLine.Line.Rotate(-rotation),
-                                cDoorLine.Length,
-                                cDoorLine.DoorSocket,
-                                cDoorLine.Type),
-                            doorLine
-                        );
-
-                        reverseDoor.Add(configurationSpaceSource);
-                        configurationSpaceLines.Add(resultLine);
-                    }
-                    else
-                    {
-                        foreach (var offset in offsets)
-                        {
-                            var offsetVector = new Vector2Int(0, offset);
-                            var resultLine = new OrthogonalLineGrid2D(from - offsetVector, to - offsetVector,
-                                OrthogonalLineGrid2D.Direction.Left).Rotate(-rotation);
-                            var configurationSpaceSource = new ConfigurationSpaceSourceGrid2D(
-                                resultLine,
-                                new DoorLineGrid2D(
-                                    cDoorLine.Line.Rotate(-rotation),
-                                    cDoorLine.Length,
-                                    cDoorLine.DoorSocket,
-                                    cDoorLine.Type),
-                                doorLine
-                            );
-
-                            reverseDoor.Add(configurationSpaceSource);
-                            configurationSpaceLines.Add(resultLine);
-                        }
+                        var start = origin + (offsets?[i] ?? 0) * new Vector2Int(-step.Y, step.X);
+                        var end = start + (a.Line.Length + b.Line.Length) * step;
+                        var line = new OrthogonalLineGrid2D(start, end, b.Line.GetDirection());
+                        yield return new ConfigurationSpaceSourceGrid2D(line, b, a);
                     }
                 }
             }
-
-            // Remove all positions when the two polygons overlap
-            configurationSpaceLines = RemoveOverlapping(polygon, fixedCenter, configurationSpaceLines);
-
-            // Remove all non-unique positions
-            configurationSpaceLines = lineIntersection.RemoveIntersections(configurationSpaceLines);
-
-            return new ConfigurationSpaceGrid2D(configurationSpaceLines, reverseDoor);
         }
 
-        /// <summary>
-        /// Computes configuration space of given two polygons.
-        /// </summary>
-        /// <param name="polygon"></param>
-        /// <param name="doorsMode"></param>
-        /// <param name="fixedCenter"></param>
-        /// <param name="fixedDoorsMode"></param>
-        /// <param name="offsets"></param>
-        /// <returns></returns>
+        internal ConfigurationSpaceGrid2D GetConfigurationSpace(PolygonGrid2D polygon, List<DoorLineGrid2D> doorLines,
+            PolygonGrid2D fixedCenter, List<DoorLineGrid2D> doorLinesFixed, List<int> offsets = null,
+            ConfigurationSpaceDirection? direction = null)
+        {
+            var sources = Sources(doorLines, doorLinesFixed, direction, offsets).ToList();
+            var lines = new List<OrthogonalLineGrid2D>();
+            foreach (var source in sources)
+                AddNonOverlapping(polygon, fixedCenter, source.ConfigurationSpaceLine, lines);
+            return new ConfigurationSpaceGrid2D(lineIntersection.RemoveIntersections(lines), sources);
+        }
+
+        private void AddNonOverlapping(PolygonGrid2D moving, PolygonGrid2D fixedRoom, OrthogonalLineGrid2D line,
+            List<OrthogonalLineGrid2D> result)
+        {
+            var start = line.From;
+            var blocked = false;
+            foreach (var (position, overlap) in polygonOverlap.OverlapAlongLine(moving, fixedRoom, line))
+            {
+                if (!blocked && overlap && start != position)
+                    result.Add(new OrthogonalLineGrid2D(start, position - line.GetDirectionVector(), line.GetDirection()));
+
+                blocked = overlap;
+                start = position;
+            }
+
+            if (!blocked)
+                result.Add(new OrthogonalLineGrid2D(start, line.To, line.GetDirection()));
+        }
+
         public ConfigurationSpaceGrid2D GetConfigurationSpace(PolygonGrid2D polygon, IDoorModeGrid2D doorsMode,
             PolygonGrid2D fixedCenter,
             IDoorModeGrid2D fixedDoorsMode, List<int> offsets = null)
@@ -276,57 +232,6 @@ namespace Edgar.Generators.Grid2D.Internal
         {
             return GetConfigurationSpace(roomTemplateInstance.RoomShape, roomTemplateInstance.DoorLines,
                 fixedRoomTemplateInstance.RoomShape, fixedRoomTemplateInstance.DoorLines, offsets);
-        }
-
-        /// <summary>
-        /// Returns a list of positions such that a given polygon does not overlap a given fixed one.
-        /// </summary>
-        /// <param name="polygon"></param>
-        /// <param name="fixedCenter"></param>
-        /// <param name="lines"></param>
-        /// <returns></returns>
-        private List<OrthogonalLineGrid2D> RemoveOverlapping(PolygonGrid2D polygon, PolygonGrid2D fixedCenter,
-            List<OrthogonalLineGrid2D> lines)
-        {
-            var nonOverlapping = new List<OrthogonalLineGrid2D>();
-
-            foreach (var line in lines)
-            {
-                var overlapAlongLine = polygonOverlap.OverlapAlongLine(polygon, fixedCenter, line);
-
-                var lastOverlap = false;
-                var lastPoint = line.From;
-
-                foreach (var @event in overlapAlongLine)
-                {
-                    var point = @event.Item1;
-                    var overlap = @event.Item2;
-
-                    if (overlap && !lastOverlap)
-                    {
-                        var endPoint = point + -1 * line.GetDirectionVector();
-
-                        if (line.Contains(endPoint) != -1)
-                        {
-                            nonOverlapping.Add(new OrthogonalLineGrid2D(lastPoint, endPoint, line.GetDirection()));
-                        }
-                    }
-
-                    lastOverlap = overlap;
-                    lastPoint = point;
-                }
-
-                if (overlapAlongLine.Count == 0)
-                {
-                    nonOverlapping.Add(line);
-                }
-                else if (!lastOverlap && lastPoint != line.To)
-                {
-                    nonOverlapping.Add(new OrthogonalLineGrid2D(lastPoint, line.To, line.GetDirection()));
-                }
-            }
-
-            return nonOverlapping;
         }
 
         public List<RoomTemplateInstanceGrid2D> GetRoomTemplateInstances(RoomTemplateGrid2D roomTemplate)

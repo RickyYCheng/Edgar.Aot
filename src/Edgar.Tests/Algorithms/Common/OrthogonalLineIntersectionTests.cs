@@ -21,6 +21,16 @@ namespace GeneralAlgorithms.Tests.Algorithms.Common
         }
 
         [Test]
+        public void RemovingACrossingPreservesBothSinglePointsAndTheirFacing()
+        {
+            var cut = new OrthogonalLineGrid2D(new(1, 0), new(1, 0));
+            var line = new OrthogonalLineGrid2D(new(2, 0), new(0, 0));
+            var result = orthogonalLineIntersection.RemoveIntersections([cut, line]);
+            Assert.That(result.Select(x => x.From.X), Is.EqualTo(new[] { 1, 0, 2 }));
+            Assert.That(result.Skip(1).All(x => x.Length == 0 && x.GetDirection() == line.GetDirection()));
+        }
+
+        [Test]
         public void TryGetIntersection_HorizontalLines()
         {
             {

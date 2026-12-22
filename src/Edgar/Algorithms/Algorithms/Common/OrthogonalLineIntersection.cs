@@ -182,7 +182,14 @@ namespace Edgar.Algorithms.Algorithms.Common
                 }
                 else
                 {
-                    linesWithoutIntersections.AddRange(PartitionByIntersection(line, intersection));
+                    foreach (var piece in PartitionByIntersection(line.GetNormalized(), intersection))
+                    {
+                        // Sort residual ranges spatially for seeded draws, keeping the
+                        // original direction when the endpoints no longer encode it.
+                        linesWithoutIntersections.Add(piece.Length == 0
+                            ? new OrthogonalLineGrid2D(piece.From, piece.To, line.GetDirection())
+                            : piece);
+                    }
                 }
             }
 
@@ -190,56 +197,31 @@ namespace Edgar.Algorithms.Algorithms.Common
         }
 
         public List<OrthogonalLineGrid2D> PartitionByIntersection(OrthogonalLineGrid2D line,
-     IList<OrthogonalLineGrid2D> intersection)
+            IList<OrthogonalLineGrid2D> intersection)
         {
+            var ranges = new List<(int Start, int End)>(intersection.Count);
+            foreach (var cut in intersection)
+            {
+                int a = line.Contains(cut.From), b = line.Contains(cut.To);
+                if (a < 0 || b < 0)
+                    throw new ArgumentException("All intersections must lie on the line.", nameof(intersection));
+                ranges.Add(a <= b ? (a, b) : (b, a));
+            }
+
+            ranges.Sort();
             var result = new List<OrthogonalLineGrid2D>();
-            var rotation = line.ComputeRotation();
-            var rotatedLine = line.Rotate(rotation);
-            var directionVector = rotatedLine.GetDirectionVector();
-            var rotatedIntersection = intersection.Select(x => x.Rotate(rotation, false).GetNormalized()).ToList();
-            rotatedIntersection.Sort((x1, x2) => x1.From.CompareTo(x2.From));
-
-            var lastPoint = rotatedLine.From - directionVector;
-
-            for (var i = 0; i < rotatedIntersection.Count; i++)
+            long next = 0;
+            foreach (var (start, end) in ranges)
             {
-                var intersectionLine = rotatedIntersection[i];
-
-                if (intersectionLine.From.X < rotatedLine.From.X || intersectionLine.From.X > rotatedLine.To.X)
-                {
-                    throw new ArgumentException("All intersection lines must lie on the line");
-                }
-
-                if (intersectionLine.From.Y != rotatedLine.From.Y || intersectionLine.To.Y != rotatedLine.From.Y)
-                {
-                    throw new ArgumentException("All intersection lines must lie on the line");
-                }
-
-                if (i + 1 < rotatedIntersection.Count)
-                {
-                    var nextLine = rotatedIntersection[i + 1];
-
-                    if (nextLine.From.X <= intersectionLine.To.X)
-                    {
-                        throw new ArgumentException("Intersections must not overlap");
-                    }
-                }
-
-                if (intersectionLine.From != lastPoint && intersectionLine.From - directionVector != lastPoint)
-                {
-                    result.Add(new OrthogonalLineGrid2D(lastPoint + directionVector,
-                        intersectionLine.From - directionVector, rotatedLine.GetDirection()));
-                }
-
-                lastPoint = intersectionLine.To;
+                if (start < next)
+                    throw new ArgumentException("Intersections must not overlap.", nameof(intersection));
+                if (start > next)
+                    result.Add(new OrthogonalLineGrid2D(line.GetNthPoint((int)next), line.GetNthPoint(start - 1), line.GetDirection()));
+                next = (long)end + 1;
             }
-
-            if (rotatedLine.To != lastPoint && rotatedLine.To - directionVector != lastPoint)
-            {
-                result.Add(new OrthogonalLineGrid2D(lastPoint + directionVector, rotatedLine.To, rotatedLine.GetDirection()));
-            }
-
-            return result.Select(x => x.Rotate(-rotation)).ToList();
+            if (next <= line.Length)
+                result.Add(new OrthogonalLineGrid2D(line.GetNthPoint((int)next), line.To, line.GetDirection()));
+            return result;
         }
     }
 }
