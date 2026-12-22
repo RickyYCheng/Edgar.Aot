@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 
 namespace Edgar.Generators.Common.LayoutOperations
 {
@@ -16,8 +17,8 @@ namespace Edgar.Generators.Common.LayoutOperations
         /// <returns></returns>
         List<TShape> GetPossibleShapesForNode(TLayout layout, TNode node, bool tryToFixEmpty);
 
-        TShape GetRandomShapeWithoutConstraintsDoNotUse(TNode node);
+        TShape ChooseInitialShape(TNode node, List<TShape> shuffled, Random random);
 
-        bool CanPerturbShapeDoNotUse(TNode node);
+        bool CanPerturbShape(TNode node);
     }
 }

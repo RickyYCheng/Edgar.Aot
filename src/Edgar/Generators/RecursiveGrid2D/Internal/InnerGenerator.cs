@@ -127,7 +127,7 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
                 GraphBasedGeneratorGrid2DUtils.GetShapesForNodes(levelDescriptionMapped, geometryData);
 
             var averageRoomSize =
-                GraphBasedGeneratorGrid2DUtils.GetAverageSize(levelDescriptionMapped, shapesForNodes);
+                GraphBasedGeneratorGrid2DUtils.GetAverageSize(shapesForNodes);
 
             configurationSpaces =
                 new ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>(
@@ -142,7 +142,6 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
 
             var roomShapesHandler =
                 new RoomShapesHandlerGrid2D<TRoom>(
-                    geometryData.RoomTemplateInstanceToPolygonMapping,
                     levelDescriptionMapped,
                     shapesForNodes,
                     levelDescriptionConfig.RoomTemplateRepeatModeOverride,
@@ -173,7 +172,6 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
             generator.OnRandomInjected += random =>
             {
                 layoutOperations.InjectRandomGenerator(random);
-                roomShapesHandler.InjectRandomGenerator(random);
                 layoutEvolver.InjectRandomGenerator(random);
                 configurationSpaces.InjectRandomGenerator(random);
             };

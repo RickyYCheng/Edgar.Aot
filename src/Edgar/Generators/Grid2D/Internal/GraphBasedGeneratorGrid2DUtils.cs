@@ -12,7 +12,6 @@ using Edgar.Generators.Common.Constraints.FixedConfigurationConstraint;
 using Edgar.Generators.Common.Constraints.MinimumDistanceConstraint;
 using Edgar.Generators.Common.RoomShapeGeometry;
 using Edgar.Generators.Common.Layouts;
-using Edgar.Algorithms.DataStructures.Common;
 
 namespace Edgar.Generators.Grid2D.Internal
 {
@@ -34,7 +33,6 @@ namespace Edgar.Generators.Grid2D.Internal
 
             // Prepare chain decomposition algorithm
             chainDecompositionConfiguration = chainDecompositionConfiguration ?? new ChainDecompositionConfiguration();
-            //var chainDecomposition = new FixedRoomsChainDecomposition<RoomNode<TRoom>>(chainDecompositionConfiguration, fixedRooms: fixedPositionRooms);
             var chainDecomposition =
                 new BreadthFirstChainDecomposition<RoomNode<TRoom>>(chainDecompositionConfiguration,
                     fixedRooms: fixedPositionRooms);
@@ -48,60 +46,20 @@ namespace Edgar.Generators.Grid2D.Internal
             return fixedRoomsChainDecomposition;
         }
 
-        public static Dictionary<TRoom, List<WeightedShape>> GetShapesForNodes<TRoom>(
-            ILevelDescription<TRoom> levelDescription,
-            LevelGeometryData<TRoom> geometryData
-        )
+        public static Dictionary<TRoom, List<RoomTemplateInstanceGrid2D>> GetShapesForNodes<TRoom>(
+            ILevelDescription<TRoom> level, LevelGeometryData<TRoom> geometry)
         {
-            var shapesForNodes = new Dictionary<TRoom, List<WeightedShape>>();
-            foreach (var vertex in levelDescription.GetGraph().Vertices)
-            {
-                shapesForNodes.Add(vertex, new List<WeightedShape>());
-                var roomDescription = geometryData.RoomDescriptions[vertex];
-
-                foreach (var roomTemplate in roomDescription.RoomTemplates)
-                {
-                    var roomTemplateInstances = geometryData.RoomTemplateInstances[roomTemplate];
-
-                    foreach (var roomTemplateInstance in roomTemplateInstances)
-                    {
-                        shapesForNodes[vertex].Add(new WeightedShape(
-                            geometryData.RoomTemplateInstanceToPolygonMapping[roomTemplateInstance],
-                            1d / roomTemplateInstances.Count)
-                        );
-                    }
-                }
-            }
-
-            return shapesForNodes;
+            return level.GetGraph().Vertices.ToDictionary(
+                node => node,
+                node => geometry.RoomDescriptions[node].RoomTemplates
+                    .SelectMany(template => geometry.RoomTemplateInstances[template]).ToList());
         }
 
-        public static int GetAverageSize<TRoom>(
-            ILevelDescription<TRoom> levelDescription,
-            Dictionary<TRoom, List<WeightedShape>> shapesForNodes
-        )
+        public static int GetAverageSize<TRoom>(Dictionary<TRoom, List<RoomTemplateInstanceGrid2D>> shapes)
         {
-            var usedShapes = new HashSet<int>();
-            var allShapes = new List<IntAlias<PolygonGrid2D>>();
-            foreach (var vertex in levelDescription.GetGraph().Vertices)
-            {
-                var shapes = shapesForNodes[vertex];
-
-                foreach (var shape in shapes)
-                {
-                    if (!usedShapes.Contains(shape.Shape.Alias))
-                    {
-                        allShapes.Add(shape.Shape);
-                        usedShapes.Add(shape.Shape.Alias);
-                    }
-                }
-            }
-
-            var averageSize = (int) allShapes
-                .Select(x => x.Value.BoundingRectangle)
+            return (int)shapes.Values.SelectMany(variants => variants).Distinct()
+                .Select(x => x.RoomShape.BoundingRectangle)
                 .Average(x => (x.Width + x.Height) / 2);
-
-            return averageSize;
         }
 
         public static ConstraintsEvaluator<RoomNode<TRoom>, ConfigurationGrid2D<TRoom, EnergyData>>

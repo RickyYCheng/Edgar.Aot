@@ -1,4 +1,4 @@
-﻿namespace Edgar.Generators.Common.Constraints
+namespace Edgar.Generators.Common.Constraints
 {
     /// <summary>
     /// Represents a node constraint.
@@ -39,18 +39,5 @@
         /// <returns>Whether the configuration is valid for a given node.</returns>
         bool UpdateEnergyData(TLayout layout, TNode perturbedNode, TConfiguration oldConfiguration,
             TConfiguration newConfiguration, TNode node, TConfiguration configuration, ref TEnergyData energyData);
-
-        /// <summary>
-        /// Updates energy data of a perturbed node.
-        /// </summary>
-        /// <remarks>
-        /// The idea of this method is the same as of the overload above.
-        /// </remarks>
-        /// <param name="oldLayout">Old layout.</param>
-        /// <param name="newLayout">New layout with all other configurations and energy data already updated.</param>
-        /// <param name="node">Node for which an energy data should be computed.</param>
-        /// <param name="energyData">Energy data to be modified.</param>
-        /// <returns>Whether the configuration is valid for a given node.</returns>
-        bool UpdateEnergyData(TLayout oldLayout, TLayout newLayout, TNode node, ref TEnergyData energyData);
     }
 }

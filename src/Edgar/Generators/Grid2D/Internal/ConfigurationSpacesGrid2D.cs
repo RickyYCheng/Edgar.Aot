@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -193,70 +193,51 @@ namespace Edgar.Generators.Grid2D.Internal
             return GetMaximumIntersection(mainConfiguration, configurations, out var _);
         }
 
-        private IList<Tuple<TConfiguration, ConfigurationSpaceGrid2D>> GetConfigurationSpaces(
-            TConfiguration mainConfiguration, IList<TConfiguration> configurations)
+        internal List<DoorChoice> AvailableDoors(TConfiguration first, TConfiguration second, bool reverse = false)
         {
-            var spaces = new List<Tuple<TConfiguration, ConfigurationSpaceGrid2D>>();
-
-            foreach (var configuration in configurations)
-            {
-                spaces.Add(Tuple.Create(configuration, GetConfigurationSpace(mainConfiguration, configuration)));
-            }
-
-            return spaces;
+            var space = reverse ? GetConfigurationSpace(first, second) : GetConfigurationSpace(second, first);
+            var delta = reverse ? first.Position - second.Position : second.Position - first.Position;
+            return DoorChoice.Available(space, delta, reverse);
         }
+
+        public bool CanConnectCorridor(TConfiguration corridor, TConfiguration first, TConfiguration second) =>
+            DoorChoice.WithExit(AvailableDoors(corridor, first), AvailableDoors(corridor, second)).Any();
 
         public IConfigurationSpace<Vector2Int> GetMaximumIntersection(TConfiguration mainConfiguration,
             IEnumerable<TConfiguration> configurations, out int configurationsSatisfied)
         {
-            // TODO: weird ToList()
-            var configurationsList = configurations.ToList();
-
-            var spaces = GetConfigurationSpaces(mainConfiguration, configurationsList);
-            spaces.Shuffle(random);
-
-            for (var i = configurationsList.Count; i > 0; i--)
+            var spaces = new List<List<OrthogonalLineGrid2D>>();
+            foreach (var other in configurations)
             {
-                foreach (var indices in configurationsList.GetCombinations(i))
-                {
-                    List<OrthogonalLineGrid2D> intersection = null;
-
-                    foreach (var index in indices)
-                    {
-                        var linesToIntersect = spaces[index].Item2.Lines;
-                        var offset = spaces[index].Item1.Position;
-
-                        intersection = intersection != null
-                            ? lineIntersection.GetIntersections(linesToIntersect, intersection, offset)
-                            : linesToIntersect.Select(x => x + offset).ToList();
-
-                        if (intersection.Count == 0)
-                        {
-                            break;
-                        }
-                    }
-
-                    if (intersection != null && intersection.Count != 0)
-                    {
-                        configurationsSatisfied = indices.Length;
-
-                        // TODO: this allocates new data because it creates an ImmutableArray
-                        // Consider having something like two variants of configuration spaces, e.g. mutable and immutable
-                        return new ConfigurationSpaceGrid2D(intersection);
-                    }
-                }
+                var space = GetConfigurationSpace(mainConfiguration, other);
+                if (space.Lines.Length > 0)
+                    spaces.Add(space.Lines.Select(line => line + other.Position).ToList());
             }
 
-            configurationsSatisfied = 0;
-            return null;
+            spaces.Shuffle(random);
+            var bestCount = 0;
+            List<OrthogonalLineGrid2D> best = null;
+            Visit(0, null, 0);
+            configurationsSatisfied = bestCount;
+            return best == null ? null : new ConfigurationSpaceGrid2D(best);
 
-            //// TODO: weird ToList()
-            //var intersection =
-            //    configurationSpaces.GetMaximumIntersection(mainConfiguration, configurations.ToList(),
-            //        out configurationsSatisfied);
-
-            //// TODO: weird ToList()
-            //return new ConfigurationSpace(intersection.ToList());
+            // The first maximum in shuffled order wins. A partial intersection
+            // can only shrink, so never visit a branch that cannot improve it.
+            void Visit(int start, List<OrthogonalLineGrid2D> current, int count)
+            {
+                for (var i = start; i < spaces.Count && count + spaces.Count - i > bestCount; i++)
+                {
+                    var intersection = current == null ? spaces[i] : lineIntersection.GetIntersections(current, spaces[i]);
+                    if (intersection.Count == 0)
+                        continue;
+                    if (count + 1 > bestCount)
+                    {
+                        best = intersection;
+                        bestCount = count + 1;
+                    }
+                    Visit(i + 1, intersection, count + 1);
+                }
+            }
         }
 
         public void InjectRandomGenerator(Random random)

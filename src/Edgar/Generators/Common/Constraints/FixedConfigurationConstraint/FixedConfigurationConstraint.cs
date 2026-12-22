@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Edgar.Generators.Common.Constraints.FixedConfigurationConstraint
@@ -50,7 +50,7 @@ namespace Edgar.Generators.Common.Constraints.FixedConfigurationConstraint
             return TryGetFixedShape(room, out _);
         }
 
-        public TRoomShape GetFixeShape(TRoom room)
+        public TRoomShape GetFixedShape(TRoom room)
         {
             if (!TryGetFixedShape(room, out var shape))
             {

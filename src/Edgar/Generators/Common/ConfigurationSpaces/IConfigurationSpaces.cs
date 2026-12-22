@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Edgar.Generators.Common.ConfigurationSpaces
 {
@@ -9,6 +9,8 @@ namespace Edgar.Generators.Common.ConfigurationSpaces
 
     public interface IConfigurationSpaces<in TConfiguration, TPosition> : IConfigurationSpaces<TConfiguration>
     {
+        bool CanConnectCorridor(TConfiguration corridor, TConfiguration first, TConfiguration second);
+
         IConfigurationSpace<TPosition> GetConfigurationSpace(TConfiguration configuration1,
             TConfiguration configuration2);
 

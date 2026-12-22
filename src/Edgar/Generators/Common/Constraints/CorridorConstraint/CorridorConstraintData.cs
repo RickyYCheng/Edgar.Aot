@@ -1,4 +1,4 @@
-﻿namespace Edgar.Generators.Common.Constraints.CorridorConstraint
+namespace Edgar.Generators.Common.Constraints.CorridorConstraint
 {
     public struct CorridorConstraintData
     {
@@ -6,6 +6,6 @@
         /// How far is the node from valid position with respect to the neighbors
         /// in the original without corridor rooms.
         /// </summary>
-        public int CorridorDistance { get; set; }
+        public long CorridorDistance { get; set; }
     }
 }

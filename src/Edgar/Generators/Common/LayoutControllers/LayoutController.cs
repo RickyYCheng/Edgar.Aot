@@ -24,12 +24,11 @@ namespace Edgar.Generators.Common.LayoutControllers
             IChainBasedLayoutOperations<TLayout, TNode>, IRandomInjectable
         where TLayout : ILayout<TNode, TConfiguration>, ISmartCloneable<TLayout>
         where TNode : IRoomNode
-        where TConfiguration : IConfiguration<TShapeContainer, Vector2Int, TNode>
-        , /*IMutableConfiguration<TShapeContainer, TNode>,*/
-        ISmartCloneable<TConfiguration>, IEnergyConfiguration<EnergyData>, new()
+        where TConfiguration : IConfiguration<TShapeContainer, Vector2Int, TNode>,
+            ISmartCloneable<TConfiguration>, IEnergyConfiguration<EnergyData>, new()
     {
         private Random random;
-        private readonly float differenceFromAverageScale = 0.4f;
+        private const double DifferenceFromAverageScale = 0.4;
         private readonly int averageSize;
         private readonly ILevelDescription<TNode> levelDescription;
         private readonly IGraph<TNode> stageOneGraph;
@@ -100,7 +99,7 @@ namespace Edgar.Generators.Common.LayoutControllers
         /// </summary>
         /// <param name="layout"></param>
         /// <returns></returns>
-        public float GetEnergy(TLayout layout)
+        public double GetEnergy(TLayout layout)
         {
             return layout.GetAllConfigurations().Sum(x => x.EnergyData.Energy);
         }
@@ -131,125 +130,89 @@ namespace Edgar.Generators.Common.LayoutControllers
         /// </summary>
         /// <param name="layout"></param>
         /// <param name="node"></param>
-        public void AddNodeGreedily(TLayout layout, TNode node, out int iterationsCount)
+        public void AddNodeGreedily(TLayout layout, TNode node, out int iterationsCount) =>
+            iterationsCount = PlaceRoom(layout, node).Sum();
+
+        private List<TConfiguration> Neighbors(TLayout layout, IGraph<TNode> graph, TNode node)
         {
-            iterationsCount = 0;
-            var neighborsConfigurations = new List<TConfiguration>();
-            var neighbors = levelDescription.GetGraphWithoutCorridors().GetNeighbors(node);
-
-            foreach (var neighbor in neighbors)
-            {
+            var placed = new List<TConfiguration>();
+            foreach (var neighbor in graph.GetNeighbors(node))
                 if (layout.GetConfiguration(neighbor, out var configuration))
-                {
-                    neighborsConfigurations.Add(configuration);
-                }
-            }
+                    placed.Add(configuration);
+            return placed;
+        }
 
-            // The first node is set to have a random shape and [0,0] position
-            if (neighborsConfigurations.Count == 0)
-            {
-                var initialPosition =
-                    fixedConfigurationConstraint.TryGetFixedPosition(node, out var fixedInitialPosition)
-                        ? fixedInitialPosition
-                        : new Vector2Int();
+        private IEnumerable<int> PlaceRoom(TLayout layout, TNode node)
+        {
+            if (layout.GetConfiguration(node, out _))
+                yield break;
 
-                var initialShape = fixedConfigurationConstraint.TryGetFixedShape(node, out var fixedInitialShape)
-                    ? fixedInitialShape
-                    : roomShapesHandler.GetRandomShapeWithoutConstraintsDoNotUse(node);
-
-                layout.SetConfiguration(node, CreateConfiguration(initialShape, initialPosition, node));
-                iterationsCount++;
-                return;
-            }
-
-            var bestEnergy = float.MaxValue;
-            var bestShape = default(TShapeContainer);
-            var bestPosition = new Vector2Int();
-
-            var shapes = fixedConfigurationConstraint.TryGetFixedShape(node, out var fixedShape)
-                ? new List<TShapeContainer>() {fixedShape}
+            var neighbors = Neighbors(layout, stageOneGraph, node);
+            var fixedTemplate = fixedConfigurationConstraint.TryGetFixedShape(node, out var fixedShape);
+            var shapes = fixedTemplate
+                ? new List<TShapeContainer> { fixedShape }
                 : roomShapesHandler.GetPossibleShapesForNode(layout, node, !throwIfRepeatModeNotSatisfied);
-
             if (shapes.Count == 0)
-            {
-                if (throwIfRepeatModeNotSatisfied)
-                {
-                    throw new InvalidOperationException(
-                        $"It was not possible to assign room shapes in a way that satisfies all the RepeatMode requirements. Moreover, the {nameof(throwIfRepeatModeNotSatisfied)} option is set to true which means that the algorithm did not attempt to find at least some room templates even though not all conditions were satisfied. Please make sure that there are enough room templates to choose from. Problematic room: {node}.");
-                }
-                else
-                {
-                    throw new InvalidOperationException(
-                        $"It was not possible to assign room shapes in a way that satisfies all the RepeatMode requirements.  Please make sure that there are enough room templates to choose from. Problematic room: {node}.");
-                }
-            }
-
+                throw new InvalidOperationException($"Cannot satisfy the template repeat mode for room {node}.");
             shapes.Shuffle(random);
 
-            // Try all shapes
+            if (neighbors.Count == 0)
+            {
+                var initial = fixedTemplate ? fixedShape : roomShapesHandler.ChooseInitialShape(node, shapes, random);
+                fixedConfigurationConstraint.TryGetFixedPosition(node, out var initialPosition);
+                layout.SetConfiguration(node, CreateConfiguration(initial, initialPosition, node));
+                yield return 1;
+                yield break;
+            }
+
+            var bestEnergy = double.PositiveInfinity;
+            var best = CreateConfiguration(shapes[0], default, node);
             foreach (var shape in shapes)
             {
-                IEnumerable<Vector2Int> positionsToTry;
-                if (fixedConfigurationConstraint.TryGetFixedPosition(node, out var fixedPosition))
+                IEnumerable<Vector2Int> positions;
+                if (fixedConfigurationConstraint.TryGetFixedPosition(node, out var position))
                 {
-                    positionsToTry = new List<Vector2Int>() {fixedPosition};
+                    positions = [position];
                 }
                 else
                 {
                     var intersection = simpleConfigurationSpaces.GetMaximumIntersection(
-                        CreateConfiguration(shape, new Vector2Int(), node), neighborsConfigurations,
-                        out var configurationsSatisfied);
-
-                    if (configurationsSatisfied == 0)
+                        CreateConfiguration(shape, default, node), neighbors, out var satisfied);
+                    yield return 0;
+                    if (satisfied == 0)
                         continue;
-
-                    const int maxPoints = 20;
-
-                    positionsToTry = intersection.ShuffleAndSamplePositions(maxPoints, random);
+                    positions = intersection.ShuffleAndSamplePositions(20, random);
                 }
-
-
-                foreach (var position in positionsToTry)
+                var trials = 0;
+                foreach (var point in positions)
                 {
-                    iterationsCount++;
-
-                    var energy = constraintsEvaluator
-                        .ComputeNodeEnergy(layout, node, CreateConfiguration(shape, position, node)).Energy;
-
+                    var candidate = CreateConfiguration(shape, point, node);
+                    var energy = constraintsEvaluator.ComputeNodeEnergy(layout, node, candidate).Energy;
+                    ++trials;
                     if (energy < bestEnergy)
                     {
                         bestEnergy = energy;
-                        bestShape = shape;
-                        bestPosition = position;
+                        best = candidate;
                     }
-
-                    if (bestEnergy <= 0)
-                    {
+                    if (bestEnergy == 0)
                         break;
+                    if (trials == 8)
+                    {
+                        yield return trials;
+                        trials = 0;
                     }
                 }
+                yield return trials;
+                if (bestEnergy == 0)
+                    break;
             }
-
-            if (bestEnergy == float.MaxValue)
-            {
-                //throw new NoSuitableShapeForRoomException($"No shape of the room {node} could be connected to its neighbors. This usually happens if there are pairs of shapes that cannot be connected together in any way (either directly or via corridors). (The mentioned room may not correspond to the actual room as custom types are often mapped to integers to make the computation faster.)", node, neighborsConfigurations.Select(x => x.RoomShape).Cast<object>().ToList());
-
-                bestShape = shapes[0];
-            }
-
-            var newConfiguration = CreateConfiguration(bestShape, bestPosition, node);
-            layout.SetConfiguration(node, newConfiguration);
+            layout.SetConfiguration(node, best);
         }
 
         protected void UpdateLayout(TLayout layout, TNode perturbedNode, TConfiguration configuration)
         {
-            // Prepare new layout with temporary configuration to compute energies
-            var graph = layout.Graph;
-            var oldLayout = layout.SmartClone(); // TODO: is the clone needed?
-            oldLayout.GetConfiguration(perturbedNode, out var oldConfiguration);
-
-            // Update validity vectors and energies of vertices
-            foreach (var vertex in graph.Vertices)
+            layout.GetConfiguration(perturbedNode, out var oldConfiguration);
+            foreach (var vertex in layout.Graph.Vertices)
             {
                 if (vertex.Equals(perturbedNode))
                     continue;
@@ -264,9 +227,9 @@ namespace Edgar.Generators.Common.LayoutControllers
                 layout.SetConfiguration(vertex, nodeConfiguration);
             }
 
-            // Update energy and validity vector of the perturbed node
-            var newEnergyData = constraintsEvaluator.UpdateNodeEnergy(perturbedNode, oldLayout, layout);
-            configuration.EnergyData = newEnergyData;
+            // Recompute the moved room directly. Deltas from its neighbors are not
+            // necessarily symmetric for directed doors and custom constraints.
+            configuration.EnergyData = constraintsEvaluator.ComputeNodeEnergy(layout, perturbedNode, configuration);
             layout.SetConfiguration(perturbedNode, configuration);
         }
 
@@ -310,10 +273,12 @@ namespace Edgar.Generators.Common.LayoutControllers
             var clone = layout.SmartClone();
             foreach (var corridor in corridors)
             {
-                var placed = AddCorridorGreedily(clone, corridor);
-                yield return placed;
-                if (!placed)
-                    yield break;
+                foreach (var placed in PlaceCorridor(clone, corridor))
+                {
+                    yield return placed;
+                    if (!placed)
+                        yield break;
+                }
             }
 
             foreach (var corridor in corridors)
@@ -336,82 +301,54 @@ namespace Edgar.Generators.Common.LayoutControllers
             {
                 if (levelDescription.GetRoomDescription(room).IsCorridor)
                     continue;
-                AddNodeGreedily(layout, room, out var trials);
-                yield return trials;
+                foreach (var trials in PlaceRoom(layout, room))
+                    yield return trials;
             }
             if (updateLayout)
                 UpdateLayout(layout);
         }
 
-        /// <summary>
-        /// Adds corridor node greedily.
-        /// </summary>
-        /// <param name="layout"></param>
-        /// <param name="node"></param>
-        /// <returns></returns>
-        public bool AddCorridorGreedily(TLayout layout, TNode node)
+        public bool AddCorridorGreedily(TLayout layout, TNode node) =>
+            PlaceCorridor(layout, node).All(placed => placed);
+
+        private IEnumerable<bool> PlaceCorridor(TLayout layout, TNode node)
         {
-            var configurations = new List<TConfiguration>();
-            var neighbors = layout.Graph.GetNeighbors(node);
-
-            foreach (var neighbor in neighbors)
+            var ends = Neighbors(layout, layout.Graph, node);
+            if (ends.Count != 2)
             {
-                if (layout.GetConfiguration(neighbor, out var configuration))
-                {
-                    configurations.Add(configuration);
-                }
+                yield return false;
+                yield break;
             }
 
-            if (configurations.Count == 0)
+            if (layout.GetConfiguration(node, out var existing))
             {
-                throw new InvalidOperationException();
+                yield return simpleConfigurationSpaces.CanConnectCorridor(existing, ends[0], ends[1]);
+                yield break;
             }
-
-            var foundValid = false;
-            var bestShape = default(TShapeContainer);
-            var bestPosition = new Vector2Int();
-
-            var shapes = roomShapesHandler.GetPossibleShapesForNode(layout, node, false);
+            var shapes = fixedConfigurationConstraint.TryGetFixedShape(node, out var fixedShape)
+                ? new List<TShapeContainer> { fixedShape }
+                : roomShapesHandler.GetPossibleShapesForNode(layout, node, false);
             shapes.Shuffle(random);
-
             foreach (var shape in shapes)
             {
-                // var intersection = ConfigurationSpaces.GetMaximumIntersection(CreateConfiguration(shape, new IntVector2(), node), configurations, out var configurationsSatisfied);
-
                 var intersection = simpleConfigurationSpaces.GetMaximumIntersection(
-                    CreateConfiguration(shape, new Vector2Int(), node), configurations,
-                    out var configurationsSatisfied);
-
-                if (configurationsSatisfied != 2)
+                    CreateConfiguration(shape, default, node), ends, out var satisfied);
+                yield return true;
+                if (satisfied != 2)
                     continue;
-
-                const int maxPoints = 20;
-
-                foreach (var position in intersection.ShuffleAndSamplePositions(maxPoints, random))
+                foreach (var position in intersection.ShuffleAndSamplePositions(20, random))
                 {
-                    var energyData =
-                        constraintsEvaluator.ComputeNodeEnergy(layout, node,
-                            CreateConfiguration(shape, position, node));
-
-                    if (energyData.IsValid)
+                    var candidate = CreateConfiguration(shape, position, node);
+                    if (simpleConfigurationSpaces.CanConnectCorridor(candidate, ends[0], ends[1]) &&
+                        constraintsEvaluator.ComputeNodeEnergy(layout, node, candidate).IsValid)
                     {
-                        bestShape = shape;
-                        bestPosition = position;
-                        foundValid = true;
-                        break;
+                        layout.SetConfiguration(node, candidate);
+                        yield break;
                     }
-
-                    if (foundValid)
-                    {
-                        break;
-                    }
+                    yield return true;
                 }
             }
-
-            var newConfiguration = CreateConfiguration(bestShape, bestPosition, node);
-            layout.SetConfiguration(node, newConfiguration);
-
-            return foundValid;
+            yield return false;
         }
 
         /// <summary>
@@ -423,10 +360,9 @@ namespace Edgar.Generators.Common.LayoutControllers
         /// <param name="updateLayout"></param>
         public void PerturbLayout(TLayout layout, IList<TNode> chain, bool updateLayout)
         {
-            // TODO: change
             var nonCorridors = chain.Where(x => !levelDescription.GetRoomDescription(x).IsCorridor).ToList();
 
-            if (random.NextDouble() < 0.4f)
+            if (random.NextDouble() < 0.4)
             {
                 PerturbShape(layout, nonCorridors, updateLayout);
             }
@@ -436,7 +372,6 @@ namespace Edgar.Generators.Common.LayoutControllers
             }
         }
 
-        // NEW
         public void PerturbPosition(TLayout layout, TNode node, bool updateLayout)
         {
             var configurations = new List<TConfiguration>();
@@ -452,11 +387,8 @@ namespace Edgar.Generators.Common.LayoutControllers
             if (!layout.GetConfiguration(node, out var mainConfiguration))
                 throw new InvalidOperationException();
 
-
             var configurationSpace = simpleConfigurationSpaces.GetMaximumIntersection(mainConfiguration, configurations,
                 out var configurationsSatisfied);
-
-            // var newPosition = ConfigurationSpaces.GetRandomIntersectionPoint(mainConfiguration, configurations, out var configurationsSatisfied);
 
             // If zero configurations were satisfied, that means that the current shape was not compatible
             // with any of its neighbours so we perturb shape instead.
@@ -470,7 +402,6 @@ namespace Edgar.Generators.Common.LayoutControllers
 
             var newConfiguration = mainConfiguration.SmartClone();
             newConfiguration.Position = newPosition;
-            // ((IMutableConfiguration<TShapeContainer, TNode>) newConfiguration).Position = newPosition;
 
             if (updateLayout)
             {
@@ -481,10 +412,8 @@ namespace Edgar.Generators.Common.LayoutControllers
             layout.SetConfiguration(node, newConfiguration);
         }
 
-        // NEW
         public void PerturbShape(TLayout layout, IList<TNode> chain, bool updateLayout)
         {
-            // TODO: is this even used?
 
             var canBePerturbed = GetRoomsForPerturbShape(layout, chain);
 
@@ -497,21 +426,20 @@ namespace Edgar.Generators.Common.LayoutControllers
         private List<TNode> GetRoomsForPerturbShape(TLayout layout, IList<TNode> chain)
         {
             var canBePerturbed = chain
-                .Where(x => !levelDescription.GetRoomDescription(x).IsCorridor) // TODO: handle better
-                .Where(x => roomShapesHandler.CanPerturbShapeDoNotUse(x))
+                .Where(x => !levelDescription.GetRoomDescription(x).IsCorridor)
+                .Where(x => roomShapesHandler.CanPerturbShape(x))
                 .Where(x => fixedConfigurationConstraint.IsFixedShape(x) == false)
                 .ToList();
 
             return canBePerturbed;
         }
 
-        // NEW
         public void PerturbShape(TLayout layout, TNode node, bool updateLayout)
         {
             layout.GetConfiguration(node, out var configuration);
 
             // Return the current layout if a given node cannot be shape-perturbed
-            if (!roomShapesHandler.CanPerturbShapeDoNotUse(node))
+            if (fixedConfigurationConstraint.IsFixedShape(node) || !roomShapesHandler.CanPerturbShape(node))
             {
                 return;
             }
@@ -525,7 +453,6 @@ namespace Edgar.Generators.Common.LayoutControllers
 
             var shape = possibleShapes.GetRandom(random);
             var newConfiguration = configuration.SmartClone();
-            // newConfiguration.ShapeContainer = shape;
             newConfiguration.RoomShape = shape;
 
             if (updateLayout)
@@ -549,9 +476,8 @@ namespace Edgar.Generators.Common.LayoutControllers
 
         private List<TNode> GetRoomsForPerturbPosition(TLayout layout, IList<TNode> chain)
         {
-            // TODO: check what would happen if only invalid nodes could be perturbed
             var canBePerturbed = chain
-                .Where(x => !levelDescription.GetRoomDescription(x).IsCorridor) // TODO: handle
+                .Where(x => !levelDescription.GetRoomDescription(x).IsCorridor)
                 .Where(x => fixedConfigurationConstraint.IsFixedPosition(x) == false)
                 .ToList();
 
@@ -569,28 +495,19 @@ namespace Edgar.Generators.Common.LayoutControllers
         /// </summary>
         public virtual bool AreDifferentEnough(TLayout layout1, TLayout layout2, IList<TNode> chain)
         {
-            // TODO: make better
             var diff = 0d;
 
             foreach (var node in chain)
             {
                 if (layout1.GetConfiguration(node, out var c1) && layout2.GetConfiguration(node, out var c2))
                 {
-                    // Changed
-
-                    //diff += (float)(Math.Pow(
-                    //	                5 * IntVector2.ManhattanDistance(c1.Shape.BoundingRectangle.Center + c1.Position,
-                    //		                c2.Shape.BoundingRectangle.Center + c2.Position) / (float)AverageSize, 2) * (ReferenceEquals(c1.Shape, c2.Shape) ? 1 : 4));
-
-                    diff += (float) (Math.Pow(
-                                         5 * roomShapeGeometry.GetCenterDistance(c1, c2) / (float) averageSize, 2) *
-                                     (ReferenceEquals(c1.RoomShape, c2.RoomShape) ? 1 : 4));
+                    var distance = roomShapeGeometry.GetCenterDistance(c1, c2);
+                    diff += Math.Pow(5.0 * distance / averageSize, 2) *
+                        (ReferenceEquals(c1.RoomShape, c2.RoomShape) ? 1 : 4);
                 }
             }
 
-            diff = diff / (chain.Count());
-
-            return differenceFromAverageScale * diff >= 1;
+            return DifferenceFromAverageScale * diff >= chain.Count;
         }
     }
 }

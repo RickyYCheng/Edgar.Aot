@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.ConfigurationSpaces;
@@ -37,11 +37,10 @@ namespace Edgar.Generators.Common.Constraints.CorridorConstraint
             if (mapDescription.GetRoomDescription(node).IsCorridor)
                 return true;
 
-            var distance = 0;
+            long distance = 0;
             var neighbors = graphWithoutCorridors.GetNeighbors(node);
 
-            foreach (var vertex in neighbors
-                    )
+            foreach (var vertex in neighbors)
             {
                 if (vertex.Equals(node))
                     continue;
@@ -49,7 +48,6 @@ namespace Edgar.Generators.Common.Constraints.CorridorConstraint
                 if (!layout.GetConfiguration(vertex, out var c))
                     continue;
 
-                // TODO: why wasn't this here?
                 if (!AreNeighboursWithoutCorridors(vertex, node))
                     continue;
 
@@ -73,15 +71,14 @@ namespace Edgar.Generators.Common.Constraints.CorridorConstraint
             if (mapDescription.GetRoomDescription(node).IsCorridor)
                 return true;
 
-            // MoveDistance should not be recomputed as it is used only when two nodes are neighbours which is not the case here
             var distanceTotal = configuration.EnergyData.CorridorConstraintData.CorridorDistance;
             if (AreNeighboursWithoutCorridors(perturbedNode, node))
             {
-                // Distance is taken into account only when there is no overlap
-                var distanceOld = !configurationSpaces.HaveValidPosition(oldConfiguration, configuration)
+
+                var distanceOld = !configurationSpaces.HaveValidPosition(configuration, oldConfiguration)
                     ? ComputeDistance(configuration, oldConfiguration)
                     : 0;
-                var distanceNew = !configurationSpaces.HaveValidPosition(newConfiguration, configuration)
+                var distanceNew = !configurationSpaces.HaveValidPosition(configuration, newConfiguration)
                     ? ComputeDistance(configuration, newConfiguration)
                     : 0;
 
@@ -95,47 +92,8 @@ namespace Edgar.Generators.Common.Constraints.CorridorConstraint
             return distanceTotal == 0;
         }
 
-        /// <inheritdoc />
-        public bool UpdateEnergyData(ILayout<TNode, TConfiguration> oldLayout, ILayout<TNode, TConfiguration> newLayout,
-            TNode node, ref EnergyData energyData)
-        {
-            if (mapDescription.GetRoomDescription(node).IsCorridor)
-                return true;
-
-            oldLayout.GetConfiguration(node, out var oldConfiguration);
-            var newDistance = oldConfiguration.EnergyData.CorridorConstraintData.CorridorDistance;
-
-            foreach (var vertex in oldLayout.Graph.Vertices)
-            {
-                if (vertex.Equals(node))
-                    continue;
-
-                if (!oldLayout.GetConfiguration(vertex, out var nodeConfiguration))
-                    continue;
-
-                newLayout.GetConfiguration(vertex, out var newNodeConfiguration);
-                newDistance += newNodeConfiguration.EnergyData.CorridorConstraintData.CorridorDistance -
-                               nodeConfiguration.EnergyData.CorridorConstraintData.CorridorDistance;
-            }
-
-            var constraintData = new CorridorConstraintData {CorridorDistance = newDistance};
-            energyData.CorridorConstraintData = constraintData;
-
-            return newDistance == 0;
-        }
-
-        // TODO: keep dry
-        private int ComputeDistance(TConfiguration configuration1, TConfiguration configuration2)
-        {
-            var distance = roomShapeGeometry.GetCenterDistance(configuration1, configuration2);
-
-            if (distance < 0)
-            {
-                throw new InvalidOperationException();
-            }
-
-            return distance;
-        }
+        private long ComputeDistance(TConfiguration configuration1, TConfiguration configuration2) =>
+            System.Math.Max(1L, roomShapeGeometry.GetCenterDistance(configuration1, configuration2));
 
         private bool AreNeighboursWithoutCorridors(TNode node1, TNode node2)
         {

@@ -4,7 +4,6 @@ using Edgar.Collections;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.Generators.Common.ConfigurationSpaces;
-using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Common;
 
 namespace Edgar.Generators.Grid2D.Internal
@@ -31,12 +30,29 @@ namespace Edgar.Generators.Grid2D.Internal
 
         public Vector2Int GetRandomPosition(Random random)
         {
-            var line = lines.GetWeightedRandom(x => x.Length + 1, random);
-            return line.GetNthPoint(random.Next(line.Length + 1));
+            var count = lines.Sum(line => (long)line.Length + 1);
+            if (count == 0)
+                throw new InvalidOperationException("Cannot sample an empty configuration space.");
+            var index = count <= int.MaxValue ? random.Next((int)count) : random.NextInt64(count);
+            foreach (var line in lines)
+            {
+                if (index <= line.Length)
+                    return line.GetNthPoint((int)index);
+                index -= (long)line.Length + 1;
+            }
+            throw new InvalidOperationException("Invalid sample index.");
         }
 
         public IEnumerable<Vector2Int> ShuffleAndSamplePositions(int maxPointsPerLine, Random random)
         {
+            // Consume all random draws before the caller stops at a zero-energy candidate.
+            return Sample(maxPointsPerLine, random).ToArray();
+        }
+
+        private IEnumerable<Vector2Int> Sample(int maxPointsPerLine, Random random)
+        {
+            if (maxPointsPerLine <= 0)
+                yield break;
             var intersection = lines.ToList();
             intersection.Shuffle(random);
 

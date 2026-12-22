@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.Layouts;
 
@@ -6,9 +6,9 @@ namespace Edgar.Generators.Common.Constraints
 {
     public sealed class BasicEnergyUpdater<TNode, TConfiguration>
     {
-        private readonly float energySigma;
+        private readonly double energySigma;
 
-        public BasicEnergyUpdater(float energySigma)
+        public BasicEnergyUpdater(double energySigma)
         {
             this.energySigma = energySigma;
         }
@@ -25,10 +25,7 @@ namespace Edgar.Generators.Common.Constraints
 
         public EnergyUpdater<TNode, TConfiguration, EnergyData> AsDelegate() => Update;
 
-        private float ComputeEnergy(int overlap, int distance)
-        {
-            return (float) (Math.Pow(Math.E, overlap / (energySigma * 625f)) *
-                Math.Pow(Math.E, distance / (energySigma * 50f)) - 1);
-        }
+        private double ComputeEnergy(long overlap, long distance) =>
+            Math.Exp(overlap / (energySigma * 625) + distance / (energySigma * 50)) - 1;
     }
 }

@@ -58,7 +58,7 @@ namespace Edgar.Algorithms.Algorithms.Polygons
         }
 
         /// <inheritdoc />
-        public int OverlapArea(TShape polygon1, Vector2Int position1, TShape polygon2, Vector2Int position2)
+        public long OverlapArea(TShape polygon1, Vector2Int position1, TShape polygon2, Vector2Int position2)
         {
             // Polygons cannot overlap if their bounding rectangles do not overlap
             if (!DoOverlap(GetBoundingRectangle(polygon1) + position1, GetBoundingRectangle(polygon2) + position2))
@@ -67,7 +67,7 @@ namespace Edgar.Algorithms.Algorithms.Polygons
             // Profiling: there should be no lambda/linq expression here as this function is called very often
             var decomposition1 = GetDecomposition(polygon1);
             var decomposition2 = GetDecomposition(polygon2);
-            var area = 0;
+            long area = 0;
 
             foreach (var r1 in decomposition1)
             {
@@ -83,7 +83,7 @@ namespace Edgar.Algorithms.Algorithms.Polygons
                     var overlapY = System.Math.Max(0,
                         System.Math.Min(rectangle1.B.Y, rectangle2.B.Y) -
                         System.Math.Max(rectangle1.A.Y, rectangle2.A.Y));
-                    area += overlapX * overlapY;
+                    area += (long)overlapX * overlapY;
                 }
             }
 

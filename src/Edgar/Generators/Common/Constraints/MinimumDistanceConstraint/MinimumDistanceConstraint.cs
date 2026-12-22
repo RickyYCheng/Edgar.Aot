@@ -1,4 +1,4 @@
-﻿using Edgar.Generators.Common.Configurations;
+using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.RoomShapeGeometry;
 using Edgar.Graphs;
 using Edgar.Generators.Common.Constraints;
@@ -28,7 +28,7 @@ namespace Edgar.Generators.Common.Constraints.MinimumDistanceConstraint
         public bool ComputeEnergyData(ILayout<TNode, TConfiguration> layout, TNode node, TConfiguration configuration,
             ref EnergyData energyData)
         {
-            // TODO: why this?
+
             if (mapDescription.GetRoomDescription(node).IsCorridor)
                 return true;
 
@@ -85,36 +85,6 @@ namespace Edgar.Generators.Common.Constraints.MinimumDistanceConstraint
             energyData.MinimumDistanceConstraintData = constraintData;
 
             return wrongDistanceTotal == 0;
-        }
-
-        /// <inheritdoc />
-        public bool UpdateEnergyData(ILayout<TNode, TConfiguration> oldLayout, ILayout<TNode, TConfiguration> newLayout,
-            TNode node, ref EnergyData energyData)
-        {
-            if (mapDescription.GetRoomDescription(node).IsCorridor)
-                return true;
-
-            oldLayout.GetConfiguration(node, out var oldConfiguration);
-            var wrongDistanceNew = oldConfiguration.EnergyData.MinimumDistanceConstraintData.WrongDistanceCount;
-
-            foreach (var vertex in oldLayout.Graph.Vertices)
-            {
-                if (vertex.Equals(node))
-                    continue;
-
-                if (!oldLayout.GetConfiguration(vertex, out var nodeConfiguration))
-                    continue;
-
-                newLayout.GetConfiguration(vertex, out var newNodeConfiguration);
-
-                wrongDistanceNew += newNodeConfiguration.EnergyData.MinimumDistanceConstraintData.WrongDistanceCount -
-                                    nodeConfiguration.EnergyData.MinimumDistanceConstraintData.WrongDistanceCount;
-            }
-
-            var constraintData = new MinimumDistanceConstraintData() {WrongDistanceCount = wrongDistanceNew};
-            energyData.MinimumDistanceConstraintData = constraintData;
-
-            return wrongDistanceNew == 0;
         }
 
         private bool HaveMinimumDistance(TConfiguration configuration1, TConfiguration configuration2)

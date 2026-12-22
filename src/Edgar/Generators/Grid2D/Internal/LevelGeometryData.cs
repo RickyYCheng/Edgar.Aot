@@ -1,10 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
 using Edgar.Generators.Common;
 using Edgar.Algorithms.DataStructures.Common;
-using Edgar.Common;
 
 namespace Edgar.Generators.Grid2D.Internal
 {
@@ -16,70 +15,31 @@ namespace Edgar.Generators.Grid2D.Internal
 
         public Dictionary<RoomTemplateGrid2D, List<RoomTemplateInstanceGrid2D>> RoomTemplateInstances { get; set; }
 
-        public TwoWayDictionary<RoomTemplateInstanceGrid2D, IntAlias<PolygonGrid2D>>
-            RoomTemplateInstanceToPolygonMapping { get; set; }
-
-        public static LevelGeometryData<TRoom> CreateBackwardsCompatible(
+        public static LevelGeometryData<TRoom> Create(
             ILevelDescription<TRoom> levelDescription,
             Func<RoomTemplateGrid2D, List<RoomTemplateInstanceGrid2D>> roomTemplateInstanceFactory,
             List<RoomTemplateGrid2D> additionalRoomTemplates = null)
         {
-            var roomDescriptions = levelDescription
-                .GetGraph()
-                .Vertices
-                .ToDictionary(x => x, x => (RoomDescriptionGrid2D) levelDescription.GetRoomDescription(x));
-            var roomTemplates = roomDescriptions
-                .Values
-                .SelectMany(x => x.RoomTemplates)
-                .Distinct()
-                .ToList();
-
-            if (additionalRoomTemplates != null)
+            var descriptions = levelDescription.GetGraph().Vertices
+                .ToDictionary(x => x, x => (RoomDescriptionGrid2D)levelDescription.GetRoomDescription(x));
+            var templates = descriptions.Values.SelectMany(x => x.RoomTemplates)
+                .Concat(additionalRoomTemplates ?? []).Distinct().ToList();
+            var instances = templates.ToDictionary(x => x, roomTemplateInstanceFactory);
+            var index = 0;
+            foreach (var variants in instances.Values)
             {
-                roomTemplates = roomTemplates.Concat(additionalRoomTemplates).Distinct().ToList();
+                if (variants.Count == 0)
+                    throw new ArgumentException("A template needs at least one orientation.");
+                foreach (var shape in variants)
+                    shape.RoomShapeAlias = new IntAlias<PolygonGrid2D>(index++, shape.RoomShape);
             }
 
-            var roomTemplateInstances = roomTemplates.ToDictionary(x => x, roomTemplateInstanceFactory);
-            var roomTemplateInstancesMapping = roomTemplateInstances
-                .SelectMany(x => x.Value)
-                .CreateIntMapping();
-            var intAliasMapping = new TwoWayDictionary<RoomTemplateInstanceGrid2D, IntAlias<PolygonGrid2D>>();
-
-            foreach (var shape1 in roomTemplateInstancesMapping.Keys)
+            return new LevelGeometryData<TRoom>
             {
-                foreach (var shape2 in roomTemplateInstancesMapping.Keys)
-                {
-                    if (!intAliasMapping.ContainsKey(shape1))
-                    {
-                        var newAlias = new IntAlias<PolygonGrid2D>(intAliasMapping.Count, shape1.RoomShape);
-                        intAliasMapping.Add(shape1, newAlias);
-                        shape1.RoomShapeAlias = newAlias;
-                    }
-
-                    if (!intAliasMapping.ContainsKey(shape2))
-                    {
-                        var newAlias = new IntAlias<PolygonGrid2D>(intAliasMapping.Count, shape2.RoomShape);
-                        intAliasMapping.Add(shape2, newAlias);
-                        shape2.RoomShapeAlias = newAlias;
-                    }
-                }
-            }
-
-            // TODO: remove when possible
-            foreach (var pair in intAliasMapping)
-            {
-                pair.Key.RoomShapeAlias = pair.Value;
-            }
-
-            var data = new LevelGeometryData<TRoom>()
-            {
-                RoomDescriptions = roomDescriptions,
-                RoomTemplates = roomTemplates,
-                RoomTemplateInstances = roomTemplateInstances,
-                RoomTemplateInstanceToPolygonMapping = intAliasMapping,
+                RoomDescriptions = descriptions,
+                RoomTemplates = templates,
+                RoomTemplateInstances = instances,
             };
-
-            return data;
         }
     }
 }

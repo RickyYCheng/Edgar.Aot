@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.Constraints;
 using Edgar.Generators.Common.Layouts;
@@ -80,35 +80,6 @@ namespace Edgar.Generators.Common.Constraints
             energyData.IsValid = valid;
 
             energyUpdater(layout, configuration, ref energyData);
-
-            return energyData;
-        }
-
-        /// <summary>
-        /// Computes updated energy data of the node that was perturbed.
-        /// </summary>
-        /// <param name="node"></param>
-        /// <param name="oldLayout"></param>
-        /// <param name="newLayout"></param>
-        /// <returns></returns>
-        public EnergyData UpdateNodeEnergy(TNode node, ILayout<TNode, TConfiguration> oldLayout,
-            ILayout<TNode, TConfiguration> newLayout)
-        {
-            var energyData = new EnergyData();
-            var valid = true;
-
-            foreach (var constraint in constraints)
-            {
-                if (!constraint.UpdateEnergyData(oldLayout, newLayout, node, ref energyData))
-                {
-                    valid = false;
-                }
-            }
-
-            energyData.IsValid = valid;
-
-            newLayout.GetConfiguration(node, out var configuration);
-            energyUpdater(newLayout, configuration, ref energyData);
 
             return energyData;
         }

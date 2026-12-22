@@ -1,8 +1,8 @@
-﻿namespace Edgar.Generators.Common.RoomShapeGeometry
+namespace Edgar.Generators.Common.RoomShapeGeometry
 {
     public interface IRoomShapeGeometry<in TConfiguration>
     {
-        int GetOverlapArea(TConfiguration configuration1, TConfiguration configuration2);
+        long GetOverlapArea(TConfiguration configuration1, TConfiguration configuration2);
 
         bool DoHaveMinimumDistance(TConfiguration configuration1, TConfiguration configuration2, int minimumDistance);
 
@@ -12,6 +12,6 @@
         /// <remarks>
         /// Will be probably removed later.
         /// </remarks>
-        int GetCenterDistance(TConfiguration configuration1, TConfiguration configuration2);
+        long GetCenterDistance(TConfiguration configuration1, TConfiguration configuration2);
     }
 }

@@ -55,7 +55,15 @@ namespace Edgar.Generators.RecursiveGrid2D
             generator.SetCancellationToken(cancellationToken);
         }
 
-        private protected override IEnumerable<SearchStep<LayoutGrid2D<TRoom>>> Search() => generator.Search();
+        private protected override IEnumerable<SearchStep<LayoutGrid2D<TRoom>>> Search()
+        {
+            foreach (var step in generator.Search())
+            {
+                if (step.HasLayout && HasValid)
+                    RaiseOnValid(step.Layout.Snapshot());
+                yield return step;
+            }
+        }
 
         private void SetupGenerator()
         {
@@ -69,7 +77,7 @@ namespace Edgar.Generators.RecursiveGrid2D
                 new OrthogonalLineIntersection(),
                 new GridPolygonUtils());
 
-            var geometryData = LevelGeometryData<RoomNode<TRoom>>.CreateBackwardsCompatible(
+            var geometryData = LevelGeometryData<RoomNode<TRoom>>.Create(
                 levelDescriptionMapped,
                 configurationSpacesGenerator.GetRoomTemplateInstances,
                 new List<RoomTemplateGrid2D>() {dummyRoomTemplate}
@@ -93,8 +101,7 @@ namespace Edgar.Generators.RecursiveGrid2D
 
             layoutConverter =
                 new BasicLayoutConverterGrid2D<TRoom,
-                    ConfigurationGrid2D<TRoom, EnergyData>>(levelDescription, configurationSpaces,
-                    geometryData.RoomTemplateInstanceToPolygonMapping);
+                    ConfigurationGrid2D<TRoom, EnergyData>>(levelDescription, configurationSpaces);
 
             var mapping = levelDescriptionMapped.GetMapping();
             var clusters = levelDescription
@@ -138,17 +145,12 @@ namespace Edgar.Generators.RecursiveGrid2D
             {
                 NotifyPerturbed();
                 if (HasPerturbed)
-                    RaiseOnPerturbed(layoutConverter.Convert(layout, false));
+                    RaiseOnPerturbed(layoutConverter.Snapshot(layout, false));
             };
             layoutEvolver.OnValid += (_, layout) =>
             {
                 if (HasPartialValid)
-                    RaiseOnPartialValid(layoutConverter.Convert(layout, true));
-            };
-            generatorPlanner.OnLayoutGenerated += layout =>
-            {
-                if (HasValid)
-                    RaiseOnValid(layoutConverter.Convert(layout, true));
+                    RaiseOnPartialValid(layoutConverter.Snapshot(layout, true));
             };
         }
 

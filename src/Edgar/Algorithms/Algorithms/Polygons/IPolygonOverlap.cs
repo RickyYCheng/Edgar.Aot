@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Edgar.Geometry;
 using Edgar.Algorithms.DataStructures.Common;
@@ -29,7 +29,7 @@ namespace Edgar.Algorithms.Algorithms.Polygons
         /// <param name="polygon2"></param>
         /// <param name="position2"></param>
         /// <returns></returns>
-        int OverlapArea(TShape polygon1, Vector2Int position1, TShape polygon2, Vector2Int position2);
+        long OverlapArea(TShape polygon1, Vector2Int position1, TShape polygon2, Vector2Int position2);
 
         /// <summary>
         /// Checks if two polygons touch 

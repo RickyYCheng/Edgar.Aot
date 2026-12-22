@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.ConfigurationSpaces;
@@ -40,8 +40,8 @@ namespace Edgar.Generators.Common.Constraints.BasicConstraint
                 throw new InvalidOperationException($"Layout.Graph must implement {nameof(UndirectedImmutableGraph<TNode>)}!");
             }
 
-            var overlap = 0;
-            var distance = 0;
+            long overlap = 0;
+            long distance = 0;
             var neighbors = graph.GetNeighbors(node);
 
             foreach (var vertex in graph.Vertices)
@@ -62,7 +62,7 @@ namespace Edgar.Generators.Common.Constraints.BasicConstraint
                 {
                     if (!configurationSpaces.HaveValidPosition(configuration, c))
                     {
-                        // TODO: this is not really accurate when there are more sophisticated door positions (as smaller distance is not always better)
+
                         distance += ComputeDistance(configuration, c);
                     }
                 }
@@ -85,17 +85,16 @@ namespace Edgar.Generators.Common.Constraints.BasicConstraint
             var overlapNew = ComputeOverlap(configuration, newConfiguration);
             var overlapTotal = configuration.EnergyData.BasicConstraintData.Overlap + (overlapNew - overlapOld);
 
-            // MoveDistance should not be recomputed as it is used only when two nodes are neighbours which is not the case here
             var distanceTotal = configuration.EnergyData.BasicConstraintData.MoveDistance;
             if (!isCorridor && AreNeighbours(layout, perturbedNode, node))
             {
-                // Distance is taken into account only when there is no overlap
+
                 var distanceOld =
-                    overlapOld == 0 && !configurationSpaces.HaveValidPosition(oldConfiguration, configuration)
+                    overlapOld == 0 && !configurationSpaces.HaveValidPosition(configuration, oldConfiguration)
                         ? ComputeDistance(configuration, oldConfiguration)
                         : 0;
                 var distanceNew =
-                    overlapNew == 0 && !configurationSpaces.HaveValidPosition(newConfiguration, configuration)
+                    overlapNew == 0 && !configurationSpaces.HaveValidPosition(configuration, newConfiguration)
                         ? ComputeDistance(configuration, newConfiguration)
                         : 0;
 
@@ -110,53 +109,13 @@ namespace Edgar.Generators.Common.Constraints.BasicConstraint
             return overlapTotal == 0 && distanceTotal == 0;
         }
 
-        public bool UpdateEnergyData(ILayout<TNode, TConfiguration> oldLayout, ILayout<TNode, TConfiguration> newLayout,
-            TNode node, ref EnergyData energyData)
-        {
-            oldLayout.GetConfiguration(node, out var oldConfiguration);
-            var newOverlap = oldConfiguration.EnergyData.BasicConstraintData.Overlap;
-            var newDistance = oldConfiguration.EnergyData.BasicConstraintData.MoveDistance;
-
-            foreach (var vertex in oldLayout.Graph.Vertices)
-            {
-                if (vertex.Equals(node))
-                    continue;
-
-                if (!oldLayout.GetConfiguration(vertex, out var nodeConfiguration))
-                    continue;
-
-                newLayout.GetConfiguration(vertex, out var newNodeConfiguration);
-
-                newOverlap += newNodeConfiguration.EnergyData.BasicConstraintData.Overlap -
-                              nodeConfiguration.EnergyData.BasicConstraintData.Overlap;
-                newDistance += newNodeConfiguration.EnergyData.BasicConstraintData.MoveDistance -
-                               nodeConfiguration.EnergyData.BasicConstraintData.MoveDistance;
-            }
-
-            var constraintData = energyData.BasicConstraintData;
-            constraintData.MoveDistance = newDistance;
-            constraintData.Overlap = newOverlap;
-            energyData.BasicConstraintData = constraintData;
-
-            return newOverlap == 0 && newDistance == 0;
-        }
-
-        private int ComputeOverlap(TConfiguration configuration1, TConfiguration configuration2)
+        private long ComputeOverlap(TConfiguration configuration1, TConfiguration configuration2)
         {
             return roomShapeGeometry.GetOverlapArea(configuration1, configuration2);
         }
 
-        private int ComputeDistance(TConfiguration configuration1, TConfiguration configuration2)
-        {
-            var distance = roomShapeGeometry.GetCenterDistance(configuration1, configuration2);
-
-            if (distance < 0)
-            {
-                throw new InvalidOperationException();
-            }
-
-            return distance;
-        }
+        private long ComputeDistance(TConfiguration configuration1, TConfiguration configuration2) =>
+            System.Math.Max(1L, roomShapeGeometry.GetCenterDistance(configuration1, configuration2));
 
         private bool AreNeighbours(ILayout<TNode, TConfiguration> layout, TNode node1, TNode node2)
         {

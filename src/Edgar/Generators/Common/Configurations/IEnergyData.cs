@@ -8,7 +8,7 @@ namespace Edgar.Generators.Common.Configurations
         /// <summary>
         /// Energy of the node.
         /// </summary>
-        float Energy { get; set; }
+        double Energy { get; set; }
 
         /// <summary>
         /// Whether the energy data is valid.

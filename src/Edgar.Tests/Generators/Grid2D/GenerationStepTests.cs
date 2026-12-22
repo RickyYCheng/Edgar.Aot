@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Edgar.Geometry;
+using Edgar.Algorithms.Algorithms.Polygons;
+using Edgar.Graphs;
 using Edgar.Generators.Common;
 using Edgar.Generators.Grid2D;
 using Edgar.Generators.RecursiveGrid2D;
@@ -223,5 +225,130 @@ public class GenerationStepTests
         Assert.That(result.Layout.Rooms.Count, Is.EqualTo(4));
         g.InjectRandomGenerator(new Random(1));
         Assert.That(Signature(g.GenerateLayout()), Is.EqualTo(Signature(result.Layout)));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ObservingAndEditingSnapshotsDoesNotChangeTheSearchOrReturnedDoors(bool cycle)
+    {
+        GraphBasedGeneratorGrid2D<int> Create()
+        {
+            if (!cycle)
+                return Generator();
+            var level = Chain(i => i, 4, false);
+            level.AddConnection(3, 0);
+            var g = new GraphBasedGeneratorGrid2D<int>(level, new() { EarlyStopIfIterationsExceeded = 12000 });
+            g.InjectRandomGenerator(new Random(71));
+            return g;
+        }
+        var reference = Create();
+        var watched = Create();
+        var partial = 0;
+        var perturbed = 0;
+        var completed = new List<string>();
+        watched.OnPerturbed += frame => { ++perturbed; frame.Rooms.Clear(); };
+        watched.OnPartialValid += frame => { ++partial; frame.Rooms.Clear(); };
+        watched.OnValid += frame =>
+        {
+            completed.Add(Signature(frame));
+            frame.Rooms[0].Doors.Clear();
+            frame.Rooms.Clear();
+        };
+
+        for (var i = 0; i < 3; i++)
+        {
+            var expected = reference.GenerateLayout();
+            Assert.That(watched.BeginGeneration());
+            var result = Drain(watched, 1);
+            Assert.That(completed, Has.Count.EqualTo(i + 1));
+            Assert.That(completed[i], Is.EqualTo(Signature(expected)));
+            Assert.That(Signature(result.Layout), Is.EqualTo(Signature(expected)));
+            Assert.That(result.Iterations, Is.EqualTo(reference.IterationsCount));
+        }
+        if (cycle)
+            Assert.That(partial, Is.Positive);
+        Assert.That(perturbed, Is.Positive);
+    }
+
+    [Test]
+    public void IncompatibleDoorsAreRejectedBeforeAnnealing()
+    {
+        var level = new LevelDescriptionGrid2D<int>();
+        var west = new RoomTemplateGrid2D(PolygonGrid2D.GetSquare(4),
+            new ManualDoorModeGrid2D([new DoorGrid2D(new(0, 1), new(0, 2))]));
+        level.AddRoom(10, new RoomDescriptionGrid2D(false, [west]));
+        level.AddRoom(5, new RoomDescriptionGrid2D(false, [west]));
+        level.AddConnection(5, 10);
+        var g = new GraphBasedGeneratorGrid2D<int>(level, new() { EarlyStopIfIterationsExceeded = 2 });
+        for (var run = 0; run < 2; ++run)
+        {
+            Assert.That(g.BeginGeneration());
+            var result = g.Step(1, 0);
+            Assert.That(result.Status, Is.EqualTo(GenerationStatus.NoSolution));
+            Assert.That(result.Iterations, Is.Zero);
+            Assert.That(result.Layout, Is.Null);
+            Assert.That(g.IsGenerating, Is.False);
+        }
+    }
+
+    [TestCase(0, 0)]
+    [TestCase(9, 0)]
+    public void FixedRoomsMustNotOverlapAndMustShareLegalDoors(int x, int y)
+    {
+        var level = Chain(i => i, 2, false);
+        var room = level.GetRoomDescription(0).RoomTemplates[0];
+        level.Constraints =
+        [
+            new() { Room = 0, RoomTemplate = room, Position = new(0, 0) },
+            new() { Room = 1, RoomTemplate = room, Position = new(x, y) },
+        ];
+        var g = new GraphBasedGeneratorGrid2D<int>(level);
+        g.BeginGeneration();
+        Assert.That(g.Step(1, 0).Status, Is.EqualTo(GenerationStatus.NoSolution));
+    }
+
+    [Test]
+    public void InvalidChainsAreRejectedBeforeSearching()
+    {
+        var level = Chain(i => i, 2);
+        Assert.Throws<InvalidOperationException>(() => new GraphBasedGeneratorGrid2D<int>(level,
+            new() { Chains = [new([0, 101], 0, false), new([1], 1, false)] }));
+        Assert.Throws<InvalidOperationException>(() => new GraphBasedGeneratorGrid2D<int>(level,
+            new() { Chains = [new([0, 1], 0, false)] }));
+        Assert.Throws<InvalidOperationException>(() => new GraphBasedGeneratorGrid2D<int>(level,
+            new() { Chains = [new([0, 1, 101, 1], 0, false)] }));
+    }
+
+    [Test]
+    public void DuplicateFixedOrUnrelatedTemplatesAreRejected()
+    {
+        var level = Chain(i => i, 2);
+        var room = level.GetRoomDescription(0).RoomTemplates[0];
+        var hall = level.GetRoomDescription(101).RoomTemplates[0];
+        level.Constraints = [new() { Room = 0, RoomTemplate = hall }];
+        Assert.Throws<InvalidOperationException>(() => new GraphBasedGeneratorGrid2D<int>(level));
+        level.Constraints = [new() { Room = 0, RoomTemplate = room }, new() { Room = 0, RoomTemplate = room }];
+        Assert.Throws<InvalidOperationException>(() => new GraphBasedGeneratorGrid2D<int>(level));
+    }
+
+    [Test]
+    public void EdgeOrderAndEndpointsSurviveMapping()
+    {
+        var graph = new UndirectedAdjacencyListGraph<int>();
+        foreach (var vertex in new[] { 0, 4, 8 })
+            graph.AddVertex(vertex);
+        graph.AddEdge(8, 4);
+        graph.AddEdge(4, 0);
+        graph.AddEdge(0, 8);
+        Assert.That(graph.Edges.Select(x => (x.From, x.To)), Is.EqualTo(new[] { (8, 4), (4, 0), (0, 8) }));
+        Assert.That(graph.HasEdge(4, 8));
+    }
+
+    [Test]
+    public void LargeIntersectionsUse64BitArea()
+    {
+        var square = PolygonGrid2D.GetSquare(65536);
+        var overlap = new PolygonOverlap();
+        Assert.That(overlap.OverlapArea(square, default, square, default), Is.EqualTo(4294967296L));
     }
 }

@@ -25,6 +25,9 @@ namespace Edgar.Generators.Grid2D
     /// </summary>
     public class GraphBasedGeneratorGrid2D<TRoom> : GraphBasedGeneratorGrid2DBase<LayoutGrid2D<TRoom>>
     {
+        private Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>> initialLayout;
+        private Dictionary<RoomNode<TRoom>, List<RoomTemplateInstanceGrid2D>> shapesForNodes;
+        private bool prepared;
         private readonly LevelDescriptionMapping<TRoom> levelDescriptionMapped;
         private readonly LevelDescriptionGrid2D<TRoom> levelDescription;
         private readonly GraphBasedGeneratorConfiguration<TRoom> configuration;
@@ -61,7 +64,60 @@ namespace Edgar.Generators.Grid2D
             generator.SetCancellationToken(cancellationToken);
         }
 
-        private protected override IEnumerable<SearchStep<LayoutGrid2D<TRoom>>> Search() => generator.Search();
+        private protected override IEnumerable<SearchStep<LayoutGrid2D<TRoom>>> Search()
+        {
+            if (!prepared)
+            {
+                var graph = levelDescriptionMapped.GetGraph();
+                var collapsed = levelDescriptionMapped.GetGraphWithoutCorridors();
+                var corridors = collapsed.Edges.Where(x => !graph.HasEdge(x.From, x.To));
+                foreach (var edge in graph.Edges.Concat(corridors))
+                {
+                    var compatible = false;
+                    foreach (var first in shapesForNodes[edge.From])
+                    {
+                        foreach (var second in shapesForNodes[edge.To])
+                        {
+                            var space = configurationSpaces.GetConfigurationSpace(
+                                new() { Room = edge.From, RoomShape = first },
+                                new() { Room = edge.To, RoomShape = second });
+                            compatible = space.Lines.Length != 0;
+                            yield return default;
+                            if (compatible)
+                                break;
+                        }
+                        if (compatible)
+                            break;
+                    }
+                    if (!compatible)
+                        yield break;
+                }
+
+                layoutOperations.UpdateLayout(initialLayout);
+                if (!layoutOperations.IsLayoutValid(initialLayout))
+                    yield break;
+                foreach (var node in graph.Vertices)
+                {
+                    if (!levelDescriptionMapped.GetRoomDescription(node).IsCorridor ||
+                        !initialLayout.GetConfiguration(node, out var corridor))
+                        continue;
+                    var ends = graph.GetNeighbors(node).ToArray();
+                    if (ends.Length != 2 ||
+                        !initialLayout.GetConfiguration(ends[0], out var first) ||
+                        !initialLayout.GetConfiguration(ends[1], out var second) ||
+                        !configurationSpaces.CanConnectCorridor(corridor, first, second))
+                        yield break;
+                }
+                prepared = true;
+            }
+
+            foreach (var step in generator.Search())
+            {
+                if (step.HasLayout && HasValid)
+                    RaiseOnValid(step.Layout.Snapshot());
+                yield return step;
+            }
+        }
 
         private void SetupGenerator()
         {
@@ -73,7 +129,7 @@ namespace Edgar.Generators.Grid2D
                 new OrthogonalLineIntersection(),
                 new GridPolygonUtils());
 
-            var geometryData = LevelGeometryData<RoomNode<TRoom>>.CreateBackwardsCompatible(
+            var geometryData = LevelGeometryData<RoomNode<TRoom>>.Create(
                 levelDescriptionMapped,
                 configurationSpacesGenerator.GetRoomTemplateInstances
             );
@@ -97,20 +153,33 @@ namespace Edgar.Generators.Grid2D
                 configuration.Chains
             );
 
-            var chainsSet = chains.SelectMany(x => x.Nodes).ToHashSet();
-            var roomsWithoutChain = levelDescriptionMapped
-                .GetGraph()
-                .Vertices
-                .Where(x => !chainsSet.Contains(x))
-                .ToList();
-            var initialLayout =
-                new Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>(levelDescriptionMapped.GetGraph());
-            foreach (var room in roomsWithoutChain)
+            var graph = levelDescriptionMapped.GetGraph();
+            var scheduled = new HashSet<RoomNode<TRoom>>();
+            foreach (var chain in chains)
             {
+                if (chain.Nodes.Count == 0 || chain.Nodes.Any(room => !scheduled.Add(room)))
+                    throw new InvalidOperationException("Chains cannot be empty or contain repeated rooms.");
+                foreach (var room in chain.Nodes)
+                {
+                    if (levelDescriptionMapped.GetRoomDescription(room).IsCorridor &&
+                        graph.GetNeighbors(room).Any(end => !scheduled.Contains(end) && !fixedConfigurationConstraint.IsFixedPosition(end)))
+                        throw new InvalidOperationException("A corridor cannot precede either of its neighbors.");
+                }
+            }
+
+            initialLayout = new(graph);
+            foreach (var room in graph.Vertices)
+            {
+                if (!fixedConfigurationConstraint.TryGetFixedPosition(room, out var position))
+                {
+                    if (!scheduled.Contains(room))
+                        throw new InvalidOperationException("The chain list omits an unfixed room.");
+                    continue;
+                }
                 initialLayout.SetConfiguration(room, new ConfigurationGrid2D<TRoom, EnergyData>()
                 {
-                    Position = fixedConfigurationConstraint.GetFixedPosition(room),
-                    RoomShape = fixedConfigurationConstraint.GetFixeShape(room),
+                    Position = position,
+                    RoomShape = fixedConfigurationConstraint.GetFixedShape(room),
                     Room = room,
                     EnergyData = new EnergyData(),
                 });
@@ -126,11 +195,11 @@ namespace Edgar.Generators.Grid2D
                 .SelectMany(x => x.DoorLines)
                 .Any(x => x.Type != DoorType.Undirected);
 
-            var shapesForNodes =
+            shapesForNodes =
                 GraphBasedGeneratorGrid2DUtils.GetShapesForNodes(levelDescriptionMapped, geometryData);
 
             var averageRoomSize =
-                GraphBasedGeneratorGrid2DUtils.GetAverageSize(levelDescriptionMapped, shapesForNodes);
+                GraphBasedGeneratorGrid2DUtils.GetAverageSize(shapesForNodes);
 
             configurationSpaces =
                 new ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>(
@@ -145,7 +214,6 @@ namespace Edgar.Generators.Grid2D
 
             roomShapesHandler =
                 new RoomShapesHandlerGrid2D<TRoom>(
-                    geometryData.RoomTemplateInstanceToPolygonMapping,
                     levelDescriptionMapped,
                     shapesForNodes,
                     levelDescription.RoomTemplateRepeatModeOverride,
@@ -161,8 +229,7 @@ namespace Edgar.Generators.Grid2D
 
             layoutConverter =
                 new BasicLayoutConverterGrid2D<TRoom,
-                    ConfigurationGrid2D<TRoom, EnergyData>>(levelDescription, configurationSpaces,
-                    geometryData.RoomTemplateInstanceToPolygonMapping);
+                    ConfigurationGrid2D<TRoom, EnergyData>>(levelDescription, configurationSpaces);
 
             layoutEvolver =
                 new Common.SimulatedAnnealingEvolver<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>,
@@ -182,17 +249,12 @@ namespace Edgar.Generators.Grid2D
             {
                 NotifyPerturbed();
                 if (HasPerturbed)
-                    RaiseOnPerturbed(layoutConverter.Convert(layout, false));
+                    RaiseOnPerturbed(layoutConverter.Snapshot(layout, false));
             };
             layoutEvolver.OnValid += (_, layout) =>
             {
                 if (HasPartialValid)
-                    RaiseOnPartialValid(layoutConverter.Convert(layout, true));
-            };
-            generatorPlanner.OnLayoutGenerated += layout =>
-            {
-                if (HasValid)
-                    RaiseOnValid(layoutConverter.Convert(layout, true));
+                    RaiseOnPartialValid(layoutConverter.Snapshot(layout, true));
             };
         }
 
@@ -202,7 +264,6 @@ namespace Edgar.Generators.Grid2D
             ((IRandomInjectable) layoutEvolver).InjectRandomGenerator(random);
             ((IRandomInjectable) layoutConverter).InjectRandomGenerator(random);
             ((IRandomInjectable) configurationSpaces).InjectRandomGenerator(random);
-            ((IRandomInjectable) roomShapesHandler).InjectRandomGenerator(random);
         }
 
         private void PropagateCancellation(CancellationToken token)
@@ -229,7 +290,10 @@ namespace Edgar.Generators.Grid2D
                             $"FixedConfigurationConstraint contained a room that is not present in the level description. The room was: {constraintData.Room}");
                     }
 
-                    if (constraintData.RoomTemplate != null)
+                    if (fixedShapes.ContainsKey(roomNode))
+                        throw new InvalidOperationException("A room cannot have multiple fixed configurations.");
+                    var description = (RoomDescriptionGrid2D)levelDescriptionMapped.GetRoomDescription(roomNode);
+                    if (constraintData.RoomTemplate != null && description.RoomTemplates.Contains(constraintData.RoomTemplate))
                     {
                         var roomTemplateInstance =
                             roomTemplateInstancesMapping[constraintData.RoomTemplate].Single(x =>
@@ -248,7 +312,7 @@ namespace Edgar.Generators.Grid2D
                     }
                     else
                     {
-                        throw new InvalidOperationException("RoomTemplate must not be null");
+                        throw new InvalidOperationException("A fixed template must belong to the room.");
                     }
                 }
             }

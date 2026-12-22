@@ -1,4 +1,4 @@
-﻿namespace Edgar.Generators.Common.LayoutOperations
+namespace Edgar.Generators.Common.LayoutOperations
 {
     /// <summary>
     /// Represents a type with useful layout operations.
@@ -38,7 +38,7 @@
         /// </summary>
         /// <param name="layout"></param>
         /// <returns></returns>
-        float GetEnergy(TLayout layout);
+        double GetEnergy(TLayout layout);
 
         /// <summary>
         /// Updates energies of a given layout.

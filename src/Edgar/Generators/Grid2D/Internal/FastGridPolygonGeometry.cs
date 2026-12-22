@@ -1,4 +1,4 @@
-﻿using Edgar.Geometry;
+using Edgar.Geometry;
 using Edgar.Generators.Common.Configurations;
 using Edgar.Generators.Common.RoomShapeGeometry;
 using Edgar.Algorithms.Algorithms.Polygons;
@@ -10,7 +10,7 @@ namespace Edgar.Generators.Grid2D.Internal
     {
         private readonly FastPolygonOverlap polygonOverlap = new FastPolygonOverlap();
 
-        public int GetOverlapArea(TConfiguration configuration1, TConfiguration configuration2)
+        public long GetOverlapArea(TConfiguration configuration1, TConfiguration configuration2)
         {
             return polygonOverlap.OverlapArea(
                 configuration1.RoomShape.RoomShapeAlias, configuration1.Position,
@@ -28,11 +28,11 @@ namespace Edgar.Generators.Grid2D.Internal
             );
         }
 
-        public int GetCenterDistance(TConfiguration configuration1, TConfiguration configuration2)
+        public long GetCenterDistance(TConfiguration configuration1, TConfiguration configuration2)
         {
-            return Vector2Int.ManhattanDistance(
-                configuration1.RoomShape.RoomShape.BoundingRectangle.Center + configuration1.Position,
-                configuration2.RoomShape.RoomShape.BoundingRectangle.Center + configuration2.Position);
+            var a = configuration1.RoomShape.RoomShape.BoundingRectangle.Center + configuration1.Position;
+            var b = configuration2.RoomShape.RoomShape.BoundingRectangle.Center + configuration2.Position;
+            return System.Math.Abs((long)a.X - b.X) + System.Math.Abs((long)a.Y - b.Y);
         }
     }
 }

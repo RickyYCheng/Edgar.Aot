@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Edgar.Generators.Grid2D
 {
@@ -7,6 +8,13 @@ namespace Edgar.Generators.Grid2D
     /// </summary>
     public class LayoutGrid2D<TRoom>
     {
+        internal LayoutGrid2D<TRoom> Snapshot() => new(Rooms.ConvertAll(room =>
+            new LayoutRoomGrid2D<TRoom>(room.Room, room.Outline, room.Position, room.IsCorridor,
+                room.RoomTemplate, room.RoomDescription, room.Transformation)
+            {
+                Doors = room.Doors?.ToList(),
+            }));
+
         /// <summary>
         /// List of rooms in the level.
         /// </summary>
