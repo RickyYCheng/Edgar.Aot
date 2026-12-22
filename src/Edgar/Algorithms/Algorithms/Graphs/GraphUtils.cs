@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
@@ -84,22 +84,7 @@ namespace Edgar.Algorithms.Algorithms.Graphs
             if (graph.IsDirected)
                 throw new ArgumentException("The graph must not be directed", nameof(graph));
 
-            var boyerMyrvold = new BoyerMyrvold<T>();
-            var isPlanar = boyerMyrvold.TryGetPlanarFaces(TransformGraph(graph), out var faces);
-
-            if (!isPlanar)
-            {
-                throw new InvalidOperationException("Graph is not planar");
-            }
-
-            var facesDistinct = new List<List<T>>();
-
-            foreach (var faceRaw in faces.Faces)
-            {
-                facesDistinct.Add(faceRaw.Distinct().ToList());
-            }
-
-            return facesDistinct;
+            return PlanarEmbedding<T>.Faces(graph);
         }
 
         /// <summary>

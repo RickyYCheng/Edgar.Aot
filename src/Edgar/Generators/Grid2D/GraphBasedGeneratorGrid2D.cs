@@ -201,9 +201,13 @@ namespace Edgar.Generators.Grid2D
             var averageRoomSize =
                 GraphBasedGeneratorGrid2DUtils.GetAverageSize(shapesForNodes);
 
+            foreach (var room in graph.Vertices)
+                if (fixedConfigurationConstraint.TryGetFixedShape(room, out var shape))
+                    shapesForNodes[room] = [shape];
+
             configurationSpaces =
                 new ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>(
-                    levelDescriptionMapped, null, isGraphDirected);
+                    levelDescriptionMapped, null, isGraphDirected, shapesForNodes);
 
             var roomShapeGeometry =
                 new FastGridPolygonGeometry<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>();

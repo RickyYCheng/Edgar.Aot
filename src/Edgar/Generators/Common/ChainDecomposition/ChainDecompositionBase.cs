@@ -32,7 +32,7 @@ namespace Edgar.Generators.Common.ChainDecomposition
                 throw new ArgumentException("The graph must be connected", nameof(graph));
 
             Graph = graph;
-            Faces = GraphUtils.GetPlanarFaces(Graph);
+            Faces = graph.Edges.Count() == graph.VerticesCount - 1 ? [] : GraphUtils.GetPlanarFaces(graph);
             CoveredVertices = new Dictionary<TNode, int>();
 
             // Initialize all vertices to the -1 depth

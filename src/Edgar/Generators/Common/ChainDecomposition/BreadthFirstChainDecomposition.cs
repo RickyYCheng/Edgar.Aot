@@ -2,11 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Graphs;
-using Edgar.Generators.Common.ChainDecomposition;
-using Edgar.Algorithms.Algorithms.Common;
 using Edgar.Generators.Common.Logging;
-
-using CollectionExtensions = Edgar.Algorithms.Algorithms.Common.CollectionExtensions;
 
 namespace Edgar.Generators.Common.ChainDecomposition
 {
@@ -28,6 +24,7 @@ namespace Edgar.Generators.Common.ChainDecomposition
             bool startTreeWithMultipleVertices, TreeComponentStrategy treeComponentStrategy, Logger logger = null)
         {
             this.maxTreeSize = maxTreeSize;
+            this.preferSmallCycles = true;
             this.mergeSmallChains = mergeSmallChains;
             this.startTreeWithMultipleVertices = startTreeWithMultipleVertices;
             this.treeComponentStrategy = treeComponentStrategy;
@@ -46,452 +43,143 @@ namespace Edgar.Generators.Common.ChainDecomposition
             this.logger = logger;
         }
 
-        /// <inheritdoc />
         public override List<Chain<TNode>> GetChains(IGraph<TNode> graph)
         {
+            if (maxTreeSize <= 0)
+                throw new ArgumentOutOfRangeException(nameof(maxTreeSize));
+            if (graph.VerticesCount == 0)
+                throw new ArgumentException("A graph must have at least one room.", nameof(graph));
             Initialize(graph);
+            if (Faces.Count > 0)
+                Faces.RemoveAt(Faces.Count - 1);
 
-            if (Faces.Count != 0)
+            var onFace = Faces.SelectMany(face => face).ToHashSet();
+            var chains = new List<Chain<TNode>>();
+            var covered = new HashSet<TNode>();
+            void Add(List<TNode> nodes, bool isFace)
             {
-                // Get faces and remove the largest one
-                Faces.RemoveAt(CollectionExtensions.MaxBy(Faces, x => x.Count));
+                if (nodes.Count == 0 || nodes.Any(node => !covered.Add(node)))
+                    throw new InvalidOperationException("The decomposition did not reach a new room.");
+                chains.Add(new Chain<TNode>(nodes, chains.Count, isFace));
+                logger?.WriteLine($"[{string.Join(",", nodes)}]");
             }
 
-            var decomposition = new PartialDecomposition(Faces);
-            decomposition = GetFirstComponent(decomposition);
-
-            while (decomposition.GetAllCoveredVertices().Count != Graph.VerticesCount)
+            if (fixedRooms is { Count: > 0 })
             {
-                decomposition = ExtendDecomposition(decomposition);
+                var anchors = graph.Vertices.Where(fixedRooms.Contains).ToList();
+                if (anchors.Count != 0)
+                {
+                    var path = anchors.Count <= 3 ? GraphAlgorithms.GetShortestMultiPath(graph, anchors) : anchors;
+                    Add(GraphAlgorithms.OrderNodesByDFSDistance(graph, path), true);
+                }
             }
 
-            var chains = decomposition.GetFinalDecomposition();
-            if (logger != null)
+            while (covered.Count < graph.VerticesCount)
             {
-                foreach (var chain in chains) logger.WriteLine($"[{string.Join(",", chain.Nodes)}]");
+                var cycle = ChooseCycle(covered);
+                if (cycle.Count != 0)
+                    Add(cycle, true);
+                else
+                    Add(ChooseTree(chains, covered, onFace), false);
             }
             return chains;
         }
 
-        private PartialDecomposition GetFirstComponent(PartialDecomposition decomposition)
+        // Keep the first face on ties. Walking neighbors of previously placed
+        // rooms instead would give different priorities to equal-sized cycles.
+        private List<TNode> ChooseCycle(HashSet<TNode> covered)
         {
-            var initialFixedChain = GetInitialFixedChain();
-
-            if (initialFixedChain != null)
+            var best = new List<TNode>();
+            foreach (var face in Faces)
             {
-                return decomposition.AddChain(initialFixedChain, true);
+                var available = face.Where(node => !covered.Contains(node)).ToList();
+                if (available.Count == 0 || covered.Count != 0 &&
+                    !available.Any(node => Graph.GetNeighbors(node).Any(covered.Contains)))
+                    continue;
+                if (best.Count == 0 || (preferSmallCycles ? available.Count < best.Count : available.Count > best.Count))
+                    best = available;
             }
+            if (covered.Count == 0 || best.Count < 2)
+                return best;
 
-            var faces = decomposition.GetRemainingFaces();
-            if (Faces.Count != 0)
+            var result = new List<TNode>(best.Count);
+            var order = new Dictionary<TNode, int>();
+            while (best.Count > 0)
             {
-                List<TNode> firstFace;
-
-                if (preferSmallCycles)
+                var selected = 0;
+                var rank = int.MaxValue;
+                for (var i = 0; i < best.Count; ++i)
                 {
-                    var smallestFaceIndex = CollectionExtensions.MinBy(faces, x => x.Count);
-                    firstFace = faces[smallestFaceIndex];
-                }
-                else
-                {
-                    var largestFaceIndex = CollectionExtensions.MaxBy(faces, x => x.Count);
-                    firstFace = faces[largestFaceIndex];
-                }
-
-                var cycleComponent = new GraphComponent()
-                {
-                    Nodes = firstFace,
-                    IsFromFace = true,
-                    MinimumNeighborChainNumber = 0,
-                };
-
-                logger?.WriteLine("Starting with cycle");
-                logger?.WriteLine(cycleComponent);
-
-                return decomposition.AddChain(cycleComponent.Nodes, true);
-            }
-
-            var startingNode = Graph.VerticesCount == 1
-                ? Graph.Vertices.First()
-                : Graph.Vertices.First(x => Graph.GetNeighbors(x).Count() == 1);
-            var treeComponent = GetTreeComponent(decomposition, startingNode);
-
-            logger?.WriteLine("Starting with tree");
-            logger?.WriteLine(treeComponent);
-
-            return decomposition.AddChain(treeComponent.Nodes, false);
-        }
-
-        private List<TNode> GetInitialFixedChain()
-        {
-            if (fixedRooms == null)
-            {
-                return null;
-            }
-
-            // TODO: this is inefficient
-            var relevantFixedRooms = Graph.Vertices.Where(x => fixedRooms.Contains(x)).ToList();
-
-            if (relevantFixedRooms.Count == 0)
-            {
-                return null;
-            }
-
-            var chain = GraphAlgorithms.GetShortestMultiPath(Graph, relevantFixedRooms);
-            chain = GraphAlgorithms.OrderNodesByDFSDistance(Graph, chain);
-
-            return chain;
-        }
-
-        private PartialDecomposition ExtendDecomposition(PartialDecomposition decomposition)
-        {
-            var remainingFace = decomposition.GetRemainingFaces();
-            var blacklist = new List<TNode>();
-            var components = new List<GraphComponent>();
-
-            foreach (var node in decomposition.GetAllCoveredVertices())
-            {
-                var neighbors = Graph.GetNeighbors(node);
-                var notCoveredNeighbors = neighbors.Where(x => !decomposition.IsCovered(x));
-                var treeStartingNodes = new List<TNode>();
-
-                foreach (var neighbor in notCoveredNeighbors)
-                {
-                    if (blacklist.Contains(neighbor))
+                    foreach (var neighbor in Graph.GetNeighbors(best[i]))
                     {
-                        continue;
-                    }
-
-                    var foundFace = false;
-                    foreach (var face in remainingFace)
-                    {
-                        if (!face.Contains(neighbor))
-                        {
+                        var value = covered.Contains(neighbor) ? -1 : order.GetValueOrDefault(neighbor, int.MaxValue);
+                        if (value >= rank)
                             continue;
-                        }
-
-                        var cycleComponent = GetCycleComponent(decomposition, face);
-                        components.Add(cycleComponent);
-                        blacklist.AddRange(cycleComponent.Nodes);
-                        foundFace = true;
-
-                        break;
+                        rank = value;
+                        selected = i;
                     }
-
-                    if (foundFace)
-                    {
-                        continue;
-                    }
-
-                    treeStartingNodes.Add(neighbor);
                 }
+                var next = best[selected];
+                order.Add(next, result.Count);
+                result.Add(next);
+                best.RemoveAt(selected);
+            }
+            return result;
+        }
 
-                if (treeStartingNodes.Count != 0)
+        private List<TNode> ChooseTree(List<Chain<TNode>> chains, HashSet<TNode> covered, HashSet<TNode> onFace)
+        {
+            var reserved = new HashSet<TNode>(covered);
+            var candidates = new List<(int Parent, List<TNode> Nodes)>();
+            void Expand(IEnumerable<TNode> starts, int parent)
+            {
+                var tree = new List<TNode>();
+                var queue = new LinkedList<TNode>();
+                void Append(TNode node)
                 {
+                    if (tree.Count < maxTreeSize && reserved.Add(node))
+                    {
+                        tree.Add(node);
+                        queue.AddLast(node);
+                    }
+                }
+                foreach (var start in starts)
+                    Append(start);
+                while (queue.Count > 0 && tree.Count < maxTreeSize)
+                {
+                    var current = treeComponentStrategy == TreeComponentStrategy.BreadthFirst ? queue.First : queue.Last;
+                    queue.Remove(current);
+                    if (!onFace.Contains(current.Value))
+                        foreach (var neighbor in Graph.GetNeighbors(current.Value))
+                            Append(neighbor);
+                }
+                if (tree.Count > 0)
+                    candidates.Add((parent, tree));
+            }
+
+            if (chains.Count == 0)
+                Expand([Graph.Vertices.First(node => Graph.GetNeighbors(node).Count() <= 1)], -1);
+            else
+                foreach (var chain in chains)
+                foreach (var node in chain.Nodes)
+                {
+                    var adjacent = Graph.GetNeighbors(node);
                     if (startTreeWithMultipleVertices)
-                    {
-                        var treeComponent = GetTreeComponent(decomposition, treeStartingNodes);
-                        components.Add(treeComponent);
-                        blacklist.AddRange(treeComponent.Nodes);
-                    }
+                        Expand(adjacent, chain.Number);
                     else
-                    {
-                        foreach (var startingNode in treeStartingNodes)
-                        {
-                            var treeComponent = GetTreeComponent(decomposition, startingNode);
-                            components.Add(treeComponent);
-                            blacklist.AddRange(treeComponent.Nodes);
-                        }
-                    }
-                }
-            }
-
-            var cycleComponents = components.Where(x => x.IsFromFace).ToList();
-            if (cycleComponents.Count != 0)
-            {
-                var nextCycleIndex = preferSmallCycles
-                    ? CollectionExtensions.MinBy(cycleComponents, x => x.Nodes.Count)
-                    : CollectionExtensions.MaxBy(cycleComponents, x => x.Nodes.Count);
-                var nextCycle = cycleComponents[nextCycleIndex];
-
-                logger?.WriteLine("Adding smallest cycle component");
-                logger?.WriteLine(nextCycle);
-
-                return decomposition.AddChain(nextCycle.Nodes, true);
-            }
-
-            var treeComponents = components
-                .Where(x => !x.IsFromFace)
-                .OrderBy(x => x.MinimumNeighborChainNumber)
-                .ThenByDescending(x => x.Nodes.Count)
-                .ToList();
-
-            var biggestTree = treeComponents[0];
-
-            if (mergeSmallChains)
-            {
-                if (biggestTree.Nodes.Count < maxTreeSize)
-                {
-                    for (var i = 1; i < treeComponents.Count; i++)
-                    {
-                        var component = treeComponents[i];
-
-                        if (component.Nodes.Count + biggestTree.Nodes.Count <= maxTreeSize)
-                        {
-                            biggestTree.Nodes.AddRange(component.Nodes);
-                        }
-                    }
-                }
-            }
-
-            logger?.WriteLine("Adding biggest oldest tree component");
-            logger?.WriteLine(biggestTree);
-
-            return decomposition.AddChain(biggestTree.Nodes, false);
-        }
-
-        private GraphComponent GetTreeComponent(PartialDecomposition decomposition, List<TNode> startingNodes)
-        {
-            switch (treeComponentStrategy)
-            {
-                case TreeComponentStrategy.BreadthFirst:
-                    return GetBfsTreeComponent(decomposition, startingNodes);
-
-                case TreeComponentStrategy.DepthFirst:
-                    return GetDfsTreeComponent(decomposition, startingNodes);
-
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
-        }
-
-        private GraphComponent GetTreeComponent(PartialDecomposition decomposition, TNode startingNode)
-        {
-            return GetTreeComponent(decomposition, new List<TNode>() {startingNode});
-        }
-
-        private GraphComponent GetBfsTreeComponent(PartialDecomposition decomposition, List<TNode> startingNodes)
-        {
-            var nodes = new List<TNode>();
-            var queue = new Queue<TNode>();
-
-            nodes.AddRange(startingNodes);
-            foreach (var startingNode in startingNodes)
-            {
-                queue.Enqueue(startingNode);
-            }
-
-            while (queue.Count != 0 && nodes.Count < maxTreeSize)
-            {
-                var node = queue.Dequeue();
-
-                if (decomposition.GetRemainingFaces().Any(x => x.Contains(node)))
-                {
-                    continue;
+                        foreach (var neighbor in adjacent)
+                            Expand([neighbor], chain.Number);
                 }
 
-                var neighbors = Graph.GetNeighbors(node);
-
-                foreach (var neighbor in neighbors)
-                {
-                    if (!nodes.Contains(neighbor) && !decomposition.IsCovered(neighbor))
-                    {
-                        nodes.Add(neighbor);
-                        queue.Enqueue(neighbor);
-
-                        if (nodes.Count >= maxTreeSize)
-                        {
-                            break;
-                        }
-                    }
-                }
+            var result = new List<TNode>();
+            foreach (var (_, nodes) in candidates.OrderBy(x => x.Parent).ThenByDescending(x => x.Nodes.Count))
+            {
+                if (result.Count + nodes.Count <= maxTreeSize)
+                    result.AddRange(nodes);
+                if (!mergeSmallChains)
+                    break;
             }
-
-            return new GraphComponent()
-            {
-                Nodes = nodes,
-                IsFromFace = false,
-                MinimumNeighborChainNumber = GetMinimumNeighborChainNumber(decomposition, nodes),
-            };
-        }
-
-        private GraphComponent GetDfsTreeComponent(PartialDecomposition decomposition, List<TNode> startingNodes)
-        {
-            var nodes = new List<TNode>();
-            var stack = new Stack<TNode>();
-
-            nodes.AddRange(startingNodes);
-            foreach (var startingNode in startingNodes)
-            {
-                stack.Push(startingNode);
-            }
-
-            while (stack.Count != 0 && nodes.Count < maxTreeSize)
-            {
-                var node = stack.Pop();
-
-                if (decomposition.GetRemainingFaces().Any(x => x.Contains(node)))
-                {
-                    continue;
-                }
-
-                var neighbors = Graph.GetNeighbors(node);
-
-                foreach (var neighbor in neighbors)
-                {
-                    if (!nodes.Contains(neighbor) && !decomposition.IsCovered(neighbor))
-                    {
-                        nodes.Add(neighbor);
-                        stack.Push(neighbor);
-
-                        if (nodes.Count >= maxTreeSize)
-                        {
-                            break;
-                        }
-                    }
-                }
-            }
-
-            return new GraphComponent()
-            {
-                Nodes = nodes,
-                IsFromFace = false,
-                MinimumNeighborChainNumber = GetMinimumNeighborChainNumber(decomposition, nodes),
-            };
-        }
-
-        private int GetMinimumNeighborChainNumber(PartialDecomposition decomposition, List<TNode> nodes)
-        {
-            var coveredNeighbors = nodes
-                .SelectMany(Graph.GetNeighbors)
-                .Where(decomposition.IsCovered)
-                .ToList();
-
-            if (coveredNeighbors.Count != 0)
-            {
-                return coveredNeighbors.Min(decomposition.GetChainNumber);
-            }
-
-            return -1;
-        }
-
-        private GraphComponent GetCycleComponent(PartialDecomposition decomposition, List<TNode> face)
-        {
-            var nodes = new List<TNode>();
-            var notCoveredNodes = face.Where(x => !decomposition.IsCovered(x)).ToList();
-            var nodeOrder = new Dictionary<TNode, int>();
-
-            while (notCoveredNodes.Count != 0)
-            {
-                var nodeIndex = CollectionExtensions.MinBy(
-notCoveredNodes
-, x => Graph
-                            .GetNeighbors(x)
-                            .Min(y =>
-                                decomposition.IsCovered(y)
-                                    ? -1
-                                    : nodeOrder.ContainsKey(y)
-                                        ? nodeOrder[y]
-                                        : int.MaxValue));
-
-                nodeOrder[notCoveredNodes[nodeIndex]] = nodeOrder.Count;
-                nodes.Add(notCoveredNodes[nodeIndex]);
-                notCoveredNodes.RemoveAt(nodeIndex);
-            }
-
-            return new GraphComponent()
-            {
-                Nodes = nodes,
-                IsFromFace = true,
-                MinimumNeighborChainNumber = GetMinimumNeighborChainNumber(decomposition, nodes),
-            };
-        }
-
-        private class GraphComponent
-        {
-            public List<TNode> Nodes { get; set; }
-
-            public bool IsFromFace { get; set; }
-
-            public int MinimumNeighborChainNumber { get; set; }
-
-            public override string ToString()
-            {
-                return $"{(IsFromFace ? "cycle" : "tree")} {MinimumNeighborChainNumber} [{string.Join(",", Nodes)}]";
-            }
-        }
-
-        private class PartialDecomposition
-        {
-            private readonly Dictionary<TNode, int> coveredVertices;
-            private readonly List<List<TNode>> remainingFaces;
-            private readonly List<Chain<TNode>> chains;
-
-            public int NumberOfChains => coveredVertices.Count == 0 ? 0 : coveredVertices.Values.Max() + 1;
-
-            public PartialDecomposition(List<List<TNode>> faces)
-            {
-                this.remainingFaces = faces;
-                coveredVertices = new Dictionary<TNode, int>();
-                chains = new List<Chain<TNode>>();
-            }
-
-            private PartialDecomposition(PartialDecomposition oldDecomposition, List<TNode> chain, bool isFromFace)
-            {
-                coveredVertices = new Dictionary<TNode, int>(oldDecomposition.coveredVertices);
-
-                // Cover chain
-                var numberOfChains = oldDecomposition.NumberOfChains;
-                foreach (var node in chain)
-                {
-                    coveredVertices[node] = numberOfChains;
-                }
-
-                // Remove covered faces
-                remainingFaces = oldDecomposition
-                    .remainingFaces
-                    .Where(face => face.Any(node => !coveredVertices.ContainsKey(node)))
-                    .ToList();
-
-                chains = oldDecomposition.chains.Select(x => new Chain<TNode>(x.Nodes.ToList(), x.Number, x.IsFromFace))
-                    .ToList();
-                chains.Add(new Chain<TNode>(chain, chains.Count, isFromFace));
-            }
-
-            public PartialDecomposition AddChain(List<TNode> chain, bool isFromFace)
-            {
-                return new PartialDecomposition(this, chain, isFromFace);
-            }
-
-            public List<TNode> GetAllCoveredVertices()
-            {
-                return coveredVertices.Keys.ToList();
-            }
-
-            public bool IsCovered(TNode node)
-            {
-                return coveredVertices.ContainsKey(node);
-            }
-
-            public int GetChainNumber(TNode node)
-            {
-                if (coveredVertices.ContainsKey(node))
-                {
-                    return coveredVertices[node];
-                }
-
-                return -1;
-            }
-
-            public List<List<TNode>> GetRemainingFaces()
-            {
-                return remainingFaces.Select(x => x.ToList()).ToList();
-            }
-
-            public List<Chain<TNode>> GetFinalDecomposition()
-            {
-                return chains;
-            }
+            return result;
         }
     }
 }

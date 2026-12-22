@@ -131,7 +131,7 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
 
             configurationSpaces =
                 new ConfigurationSpacesGrid2D<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>(
-                    levelDescriptionMapped, null, isGraphDirected);
+                    levelDescriptionMapped, null, isGraphDirected, shapesForNodes);
 
             var roomShapeGeometry =
                 new FastGridPolygonGeometry<ConfigurationGrid2D<TRoom, EnergyData>, RoomNode<TRoom>>();

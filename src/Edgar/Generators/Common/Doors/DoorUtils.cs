@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -14,135 +14,39 @@ namespace Edgar.Generators.Common.Doors
         /// </summary>
         /// <param name="doorLines"></param>
         /// <returns></returns>
-        public static List<DoorLine> MergeDoorLines(IEnumerable<DoorLine> doorLines)
-        {
-            var doorLinesByDirection = doorLines.GroupBy(x => x.Line.GetDirection());
-            var result = new List<DoorLine>();
-
-            foreach (var grouping in doorLinesByDirection)
-            {
-                if (grouping.Key == OrthogonalLineGrid2D.Direction.Undefined)
-                    throw new ArgumentException("There must be no door lines with undefined direction");
-
-                var sameDirectionDoorLines = new LinkedList<DoorLine>(grouping);
-
-                while (sameDirectionDoorLines.Count != 0)
-                {
-                    var doorLineNode = sameDirectionDoorLines.First;
-                    var doorLine = doorLineNode.Value;
-                    sameDirectionDoorLines.RemoveFirst();
-
-                    while (true)
-                    {
-                        var found = false;
-                        var nextDoorLineNode = sameDirectionDoorLines.First;
-
-                        while (nextDoorLineNode != null)
-                        {
-                            var otherDoorLineNode = nextDoorLineNode;
-                            var otherDoorLine = otherDoorLineNode.Value;
-                            nextDoorLineNode = otherDoorLineNode.Next;
-
-                            if (otherDoorLine.Length != doorLine.Length)
-                            {
-                                continue;
-                            }
-
-                            if (doorLine.Line.To + doorLine.Line.GetDirectionVector() == otherDoorLine.Line.From)
-                            {
-                                doorLine = new DoorLine(
-                                    new OrthogonalLineGrid2D(doorLine.Line.From, otherDoorLine.Line.To),
-                                    doorLine.Length);
-                                found = true;
-                                sameDirectionDoorLines.Remove(otherDoorLineNode);
-                            }
-                            else if (doorLine.Line.From - doorLine.Line.GetDirectionVector() == otherDoorLine.Line.To)
-                            {
-                                doorLine = new DoorLine(
-                                    new OrthogonalLineGrid2D(otherDoorLine.Line.From, doorLine.Line.To),
-                                    doorLine.Length);
-                                found = true;
-                                sameDirectionDoorLines.Remove(otherDoorLineNode);
-                            }
-                        }
-
-                        if (!found)
-                            break;
-                    }
-
-                    result.Add(doorLine);
-                }
-            }
-
-            return result;
-        }
+        public static List<DoorLine> MergeDoorLines(IEnumerable<DoorLine> doorLines) =>
+            MergeDoorLines(doorLines.Select(d => new DoorLineGrid2D(d.Line, d.Length, null, DoorType.Undirected)))
+                .ConvertAll(d => new DoorLine(d.Line, d.Length));
 
         public static List<DoorLineGrid2D> MergeDoorLines(IEnumerable<DoorLineGrid2D> doorLines)
         {
-            var doorLinesByDirection = doorLines.GroupBy(x => x.Line.GetDirection());
             var result = new List<DoorLineGrid2D>();
-
-            foreach (var grouping in doorLinesByDirection)
+            foreach (var original in doorLines)
             {
-                if (grouping.Key == OrthogonalLineGrid2D.Direction.Undefined)
-                    throw new ArgumentException("There must be no door lines with undefined direction");
-
-                var sameDirectionDoorLines = new LinkedList<DoorLineGrid2D>(grouping);
-
-                while (sameDirectionDoorLines.Count != 0)
+                var door = original;
+                var direction = door.Line.GetDirection();
+                if (direction == OrthogonalLineGrid2D.Direction.Undefined)
+                    throw new ArgumentException("Door lines must have a direction.");
+                var step = door.Line.GetDirectionVector();
+                // Grouping by direction would reorder disjoint ranges and change seeded sampling.
+                for (var i = result.Count - 1; i >= 0; --i)
                 {
-                    var doorLineNode = sameDirectionDoorLines.First;
-                    var doorLine = doorLineNode.Value;
-                    sameDirectionDoorLines.RemoveFirst();
-
-                    while (true)
-                    {
-                        var found = false;
-                        var nextDoorLineNode = sameDirectionDoorLines.First;
-
-                        while (nextDoorLineNode != null)
-                        {
-                            var otherDoorLineNode = nextDoorLineNode;
-                            var otherDoorLine = otherDoorLineNode.Value;
-                            nextDoorLineNode = otherDoorLineNode.Next;
-
-                            if (otherDoorLine.Length != doorLine.Length)
-                            {
-                                continue;
-                            }
-
-                            // TODO: improve later
-                            if (otherDoorLine.DoorSocket != doorLine.DoorSocket)
-                            {
-                                continue;
-                            }
-
-                            if (doorLine.Line.To + doorLine.Line.GetDirectionVector() == otherDoorLine.Line.From)
-                            {
-                                doorLine = new DoorLineGrid2D(
-                                    new OrthogonalLineGrid2D(doorLine.Line.From, otherDoorLine.Line.To),
-                                    doorLine.Length, doorLine.DoorSocket, doorLine.Type);
-                                found = true;
-                                sameDirectionDoorLines.Remove(otherDoorLineNode);
-                            }
-                            else if (doorLine.Line.From - doorLine.Line.GetDirectionVector() == otherDoorLine.Line.To)
-                            {
-                                doorLine = new DoorLineGrid2D(
-                                    new OrthogonalLineGrid2D(otherDoorLine.Line.From, doorLine.Line.To),
-                                    doorLine.Length, doorLine.DoorSocket, doorLine.Type);
-                                found = true;
-                                sameDirectionDoorLines.Remove(otherDoorLineNode);
-                            }
-                        }
-
-                        if (!found)
-                            break;
-                    }
-
-                    result.Add(doorLine);
+                    var other = result[i];
+                    if (other.Length != door.Length || other.Type != door.Type ||
+                        !Equals(other.DoorSocket, door.DoorSocket) || other.Line.GetDirection() != direction)
+                        continue;
+                    OrthogonalLineGrid2D joined;
+                    if (other.Line.To + step == door.Line.From)
+                        joined = new(other.Line.From, door.Line.To);
+                    else if (door.Line.To + step == other.Line.From)
+                        joined = new(door.Line.From, other.Line.To);
+                    else
+                        continue;
+                    result.RemoveAt(i);
+                    door = new(joined, door.Length, door.DoorSocket, door.Type);
                 }
+                result.Add(door);
             }
-
             return result;
         }
 
