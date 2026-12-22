@@ -1,5 +1,5 @@
-﻿using System.Collections.Generic;
-using System.Collections.Immutable;
+using System.Collections.Generic;
+using Edgar.Collections;
 using Edgar.Geometry;
 
 namespace Edgar.Algorithms.Algorithms.Common
