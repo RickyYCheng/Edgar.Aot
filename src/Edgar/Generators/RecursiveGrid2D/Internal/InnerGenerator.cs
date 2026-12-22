@@ -65,11 +65,7 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
             SetupGenerator();
         }
 
-        public override long TimeTotal => generator.TimeTotal;
-
-        public override int IterationsCount => generator.IterationsCount;
-
-        public override void InjectRandomGenerator(Random random)
+        protected override void DoInjectRandomGenerator(Random random)
         {
             generator.InjectRandomGenerator(random);
         }
@@ -79,10 +75,7 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
             generator.SetCancellationToken(cancellationToken);
         }
 
-        protected override Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>> DoGenerateLayout()
-        {
-            return generator.GenerateLayout();
-        }
+        private protected override IEnumerable<SearchStep<Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>>> Search() => generator.Search();
 
         private void SetupGenerator()
         {
@@ -177,7 +170,13 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
                     Layout<TRoom, ConfigurationGrid2D<TRoom, EnergyData>>, RoomNode<TRoom>>(initialLayout,
                     generatorPlanner, chains, layoutEvolver, layoutConverter);
 
-            generator.OnRandomInjected += InjectIntoComponents;
+            generator.OnRandomInjected += random =>
+            {
+                layoutOperations.InjectRandomGenerator(random);
+                roomShapesHandler.InjectRandomGenerator(random);
+                layoutEvolver.InjectRandomGenerator(random);
+                configurationSpaces.InjectRandomGenerator(random);
+            };
             generator.OnCancellationTokenInjected += PropagateCancellation;
 
             layoutEvolver.OnEvent += RaiseOnSimulatedAnnealingEvent;
@@ -185,12 +184,6 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
             layoutEvolver.OnPerturbed += (sender, layout) => RaiseOnPerturbed(layout);
             layoutEvolver.OnValid += (sender, layout) => RaiseOnPartialValid(layout);
             generatorPlanner.OnLayoutGenerated += layout => RaiseOnValid(layout);
-        }
-
-        private void InjectIntoComponents(Random random)
-        {
-            ((IRandomInjectable) layoutEvolver).InjectRandomGenerator(random);
-            ((IRandomInjectable) configurationSpaces).InjectRandomGenerator(random);
         }
 
         private void PropagateCancellation(CancellationToken token)
@@ -264,7 +257,6 @@ namespace Edgar.Generators.RecursiveGrid2D.Internal
 
         protected override bool IsTimeExceeded(int iterations, TimeSpan elapsed) =>
             configuration.EarlyStopIfTimeExceeded.HasValue &&
-            iterations % 100 == 0 &&
-            elapsed > configuration.EarlyStopIfTimeExceeded;
+            elapsed >= configuration.EarlyStopIfTimeExceeded;
     }
 }

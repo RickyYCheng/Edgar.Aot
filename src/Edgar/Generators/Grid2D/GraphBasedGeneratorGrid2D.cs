@@ -51,11 +51,7 @@ namespace Edgar.Generators.Grid2D
             SetupGenerator();
         }
 
-        public override long TimeTotal => generator.TimeTotal;
-
-        public override int IterationsCount => generator.IterationsCount;
-
-        public override void InjectRandomGenerator(Random random)
+        protected override void DoInjectRandomGenerator(Random random)
         {
             generator.InjectRandomGenerator(random);
         }
@@ -65,10 +61,7 @@ namespace Edgar.Generators.Grid2D
             generator.SetCancellationToken(cancellationToken);
         }
 
-        protected override LayoutGrid2D<TRoom> DoGenerateLayout()
-        {
-            return generator.GenerateLayout();
-        }
+        private protected override IEnumerable<SearchStep<LayoutGrid2D<TRoom>>> Search() => generator.Search();
 
         private void SetupGenerator()
         {
@@ -185,11 +178,22 @@ namespace Edgar.Generators.Grid2D
             generator.OnCancellationTokenInjected += PropagateCancellation;
 
             layoutEvolver.OnEvent += RaiseOnSimulatedAnnealingEvent;
-            layoutEvolver.OnPerturbed += (sender, layout) => NotifyPerturbed();
-            layoutEvolver.OnPerturbed +=
-                (sender, layout) => RaiseOnPerturbed(layoutConverter.Convert(layout, false));
-            layoutEvolver.OnValid += (sender, layout) => RaiseOnPartialValid(layoutConverter.Convert(layout, true));
-            generatorPlanner.OnLayoutGenerated += layout => RaiseOnValid(layoutConverter.Convert(layout, true));
+            layoutEvolver.OnPerturbed += (_, layout) =>
+            {
+                NotifyPerturbed();
+                if (HasPerturbed)
+                    RaiseOnPerturbed(layoutConverter.Convert(layout, false));
+            };
+            layoutEvolver.OnValid += (_, layout) =>
+            {
+                if (HasPartialValid)
+                    RaiseOnPartialValid(layoutConverter.Convert(layout, true));
+            };
+            generatorPlanner.OnLayoutGenerated += layout =>
+            {
+                if (HasValid)
+                    RaiseOnValid(layoutConverter.Convert(layout, true));
+            };
         }
 
         private void InjectIntoComponents(Random random)
@@ -281,7 +285,6 @@ namespace Edgar.Generators.Grid2D
 
         protected override bool IsTimeExceeded(int iterations, TimeSpan elapsed) =>
             configuration.EarlyStopIfTimeExceeded.HasValue &&
-            iterations % 100 == 0 &&
-            elapsed > configuration.EarlyStopIfTimeExceeded;
+            elapsed >= configuration.EarlyStopIfTimeExceeded;
     }
 }

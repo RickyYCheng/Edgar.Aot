@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -66,85 +66,87 @@ namespace Edgar.Generators.Common
         /// <inheritdoc />
         public IEnumerable<TLayout> Evolve(TLayout initialLayout, Chain<TNode> chain, int count)
         {
+            foreach (var step in Search(initialLayout, chain, count))
+                if (step.HasLayout)
+                    yield return step.Layout;
+        }
+
+        IEnumerable<SearchStep<TLayout>> ILayoutEvolver<TLayout, TNode>.Search(TLayout initialLayout,
+            Chain<TNode> chain, int count) => Search(initialLayout, chain, count);
+
+        private IEnumerable<SearchStep<TLayout>> Search(TLayout initialLayout, Chain<TNode> chain, int count)
+        {
             var configuration = GetConfiguration(chain.Number);
+            if (configuration == null || configuration.Cycles < 1 || configuration.TrialsPerCycle < 1 ||
+                configuration.MaxIterationsWithoutSuccess < 0 || configuration.MaxStageTwoFailures < 0)
+                throw new InvalidOperationException($"Invalid annealing settings for chain {chain.Number}.");
 
             if (!chain.IsFromFace && configuration.HandleTreesGreedily)
             {
-                var iters = 0;
-                var lastEventIters = 0;
-
-                for (int i = 0; i < 2; i++)
+                var trials = 0;
+                var previous = 0;
+                for (var attempt = 0; attempt < 2; ++attempt)
                 {
-                    if (CancellationToken.HasValue && CancellationToken.Value.IsCancellationRequested)
+                    if (CancellationToken?.IsCancellationRequested == true)
                         yield break;
 
-                    for (int k = 0; k < 1; k++)
+                    var copy = initialLayout.SmartClone();
+                    foreach (var work in LayoutOperations.PlaceRooms(copy, chain.Nodes, true))
                     {
-                        if (CancellationToken.HasValue && CancellationToken.Value.IsCancellationRequested)
-                            yield break;
+                        trials += work;
+                        yield return default;
+                    }
+                    OnPerturbed?.Invoke(this, copy);
+                    yield return SearchStep<TLayout>.Iteration;
+                    if (CancellationToken?.IsCancellationRequested == true)
+                        yield break;
 
-                        var copy = initialLayout.SmartClone();
-                        LayoutOperations.AddChain(copy, chain.Nodes, true, out var addChainIterationsCount);
-
-                        iters += addChainIterationsCount;
-
-                        // An event must be sent in order for the early stopping handler to work
-                        OnPerturbed?.Invoke(this, copy);
-
-                        if (CancellationToken.HasValue && CancellationToken.Value.IsCancellationRequested)
-                            yield break;
-
-                        if (LayoutOperations.IsLayoutValid(copy))
+                    var valid = LayoutOperations.IsLayoutValid(copy);
+                    if (valid)
+                    {
+                        foreach (var placed in LayoutOperations.PlaceCorridors(copy, chain.Nodes))
                         {
-                            if (LayoutOperations.TryCompleteChain(copy, chain.Nodes))
+                            yield return default;
+                            if (!placed)
                             {
-                                OnPerturbed?.Invoke(this, copy);
-
-                                if (CancellationToken.HasValue && CancellationToken.Value.IsCancellationRequested)
-                                    yield break;
-
-                                OnEvent?.Invoke(this, new SimulatedAnnealingEventArgs()
-                                {
-                                    Type = SimulatedAnnealingEventType.LayoutGenerated,
-                                    IterationsSinceLastEvent = iters - lastEventIters,
-                                    IterationsTotal = iters,
-                                    LayoutsGenerated = -1,
-                                    ChainNumber = chain.Number,
-                                });
-
-                                lastEventIters = iters;
-
-                                yield return copy;
+                                valid = false;
                                 break;
                             }
                         }
-
-                        OnEvent?.Invoke(this, new SimulatedAnnealingEventArgs()
-                        {
-                            Type = SimulatedAnnealingEventType.OutOfIterations,
-                            IterationsSinceLastEvent = iters - lastEventIters,
-                            IterationsTotal = iters,
-                            LayoutsGenerated = -1,
-                            ChainNumber = chain.Number,
-                        });
-
-                        lastEventIters = iters;
                     }
+                    if (valid)
+                    {
+                        OnPerturbed?.Invoke(this, copy);
+                        yield return SearchStep<TLayout>.Iteration;
+                        if (CancellationToken?.IsCancellationRequested == true)
+                            yield break;
+                        Report(SimulatedAnnealingEventType.LayoutGenerated);
+                        yield return SearchStep<TLayout>.Candidate(copy);
+                    }
+                    Report(SimulatedAnnealingEventType.OutOfIterations);
                 }
-
                 yield break;
+
+                void Report(SimulatedAnnealingEventType type)
+                {
+                    OnEvent?.Invoke(this, new SimulatedAnnealingEventArgs
+                    {
+                        Type = type, ChainNumber = chain.Number, LayoutsGenerated = -1,
+                        IterationsSinceLastEvent = trials - previous, IterationsTotal = trials,
+                    });
+                    previous = trials;
+                }
             }
 
             if (addNodesGreedilyBeforeEvolve)
-            {
-                LayoutOperations.AddChain(initialLayout, chain.Nodes, true, out var addChainIterationsCount);
-            }
+                foreach (var _ in LayoutOperations.PlaceRooms(initialLayout, chain.Nodes, true))
+                    yield return default;
 
             const double p0 = 0.2d;
             const double p1 = 0.01d;
             var t0 = -1d / Math.Log(p0);
             var t1 = -1d / Math.Log(p1);
-            var ratio = Math.Pow(t1 / t0, 1d / (configuration.Cycles - 1));
+            var ratio = Math.Pow(t1 / t0, 1d / Math.Max(1, configuration.Cycles - 1));
             var deltaEAvg = 0d;
             var acceptedSolutions = 1;
 
@@ -153,15 +155,6 @@ namespace Edgar.Generators.Common
             var layouts = new List<TLayout>();
             var originalLayout = initialLayout;
             var currentLayout = originalLayout;
-
-            #region Debug output
-
-            //if (withDebugOutput)
-            //{
-            //	Console.WriteLine($"Initial energy: {layoutOperations.GetEnergy(currentLayout)}");
-            //}
-
-            #endregion
 
             var numberOfFailures = 0;
             var stageTwoFailures = 0;
@@ -174,8 +167,6 @@ namespace Edgar.Generators.Common
             for (var i = 0; i < configuration.Cycles; i++)
             {
                 var wasAccepted = false;
-
-                #region Random restarts
 
                 if (enableRandomRestarts)
                 {
@@ -192,8 +183,6 @@ namespace Edgar.Generators.Common
                         yield break;
                     }
                 }
-
-                #endregion
 
                 if (iterations - lastEventIterations > configuration.MaxIterationsWithoutSuccess)
                 {
@@ -220,11 +209,13 @@ namespace Edgar.Generators.Common
                     var perturbedLayout = PerturbLayout(currentLayout, chain.Nodes, out var energyDelta);
 
                     OnPerturbed?.Invoke(this, perturbedLayout);
+                    yield return SearchStep<TLayout>.Iteration;
+                    if (CancellationToken?.IsCancellationRequested == true)
+                        yield break;
 
                     // TODO: can we check the energy instead?
                     if (LayoutOperations.IsLayoutValid(perturbedLayout, chain.Nodes))
                     {
-                        #region Random restarts
 
                         if (enableRandomRestarts && randomRestartsSuccessPlace == RestartSuccessPlace.OnValid)
                         {
@@ -236,21 +227,25 @@ namespace Edgar.Generators.Common
                             }
                         }
 
-                        #endregion
-
                         // TODO: wouldn't it be too slow to compare againts all?
                         if (IsDifferentEnough(perturbedLayout, layouts))
                         {
-                            // TODO 2SG: should we clone before TryCompleteChain or should TryCompleteChain not change the layout?
                             var newLayout = perturbedLayout.SmartClone();
-                            var shouldContinue = LayoutOperations.TryCompleteChain(newLayout, chain.Nodes);
+                            var shouldContinue = true;
+                            foreach (var placed in LayoutOperations.PlaceCorridors(newLayout, chain.Nodes))
+                            {
+                                yield return default;
+                                if (!placed)
+                                {
+                                    shouldContinue = false;
+                                    break;
+                                }
+                            }
 
                             if (shouldContinue)
                             {
                                 layouts.Add(newLayout);
                                 OnValid?.Invoke(this, newLayout);
-
-                                #region Random restarts
 
                                 if (enableRandomRestarts &&
                                     randomRestartsSuccessPlace == RestartSuccessPlace.OnValidAndDifferent)
@@ -263,8 +258,6 @@ namespace Edgar.Generators.Common
                                     }
                                 }
 
-                                #endregion
-
                                 OnEvent?.Invoke(this, new SimulatedAnnealingEventArgs()
                                 {
                                     Type = SimulatedAnnealingEventType.LayoutGenerated,
@@ -274,30 +267,13 @@ namespace Edgar.Generators.Common
                                     ChainNumber = chain.Number,
                                 });
 
-                                yield return newLayout;
+                                yield return SearchStep<TLayout>.Candidate(newLayout);
 
                                 lastEventIterations = iterations;
                                 stageTwoFailures = 0;
 
-                                #region Debug output
-
-                                //if (withDebugOutput)
-                                //{
-                                //	Console.WriteLine($"Found layout, cycle {i}, trial {j}, energy {layoutOperations.GetEnergy(perturbedLayout)}");
-                                //}
-
-                                #endregion
-
                                 if (layouts.Count >= count)
                                 {
-                                    #region Debug output
-
-                                    //if (withDebugOutput)
-                                    //{
-                                    //	Console.WriteLine($"Returning {layouts.Count} partial layouts");
-                                    //}
-
-                                    #endregion
 
                                     yield break;
                                 }
@@ -329,8 +305,8 @@ namespace Edgar.Generators.Common
                             deltaEAvg = deltaAbs * 15;
                         }
 
-                        var p = Math.Pow(Math.E, -deltaAbs / (deltaEAvg * t));
-                        if (Random.NextDouble() < p)
+                        var p = Math.Exp(-deltaAbs / (deltaEAvg * t));
+                        if (deltaEAvg > 0 && Random.NextDouble() < p)
                             accept = true;
                     }
                     else
@@ -344,8 +320,6 @@ namespace Edgar.Generators.Common
                         currentLayout = perturbedLayout;
                         deltaEAvg = (deltaEAvg * (acceptedSolutions - 1) + deltaAbs) / acceptedSolutions;
 
-                        #region Random restarts
-
                         if (enableRandomRestarts && randomRestartsSuccessPlace == RestartSuccessPlace.OnAccepted)
                         {
                             wasAccepted = true;
@@ -356,7 +330,6 @@ namespace Edgar.Generators.Common
                             }
                         }
 
-                        #endregion
                     }
                 }
 
@@ -397,8 +370,6 @@ namespace Edgar.Generators.Common
         {
             return layouts.All(x => LayoutOperations.AreDifferentEnough(layout, x));
         }
-
-        #region Random restarts
 
         private bool enableRandomRestarts = true;
         private RestartSuccessPlace randomRestartsSuccessPlace = RestartSuccessPlace.OnValidAndDifferent;
@@ -460,8 +431,6 @@ namespace Edgar.Generators.Common
             OnValidAndDifferent,
             OnAccepted
         }
-
-        #endregion
 
         public void InjectRandomGenerator(Random random)
         {

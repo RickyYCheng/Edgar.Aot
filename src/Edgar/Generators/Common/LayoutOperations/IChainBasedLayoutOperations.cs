@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Edgar.Generators.Common.LayoutOperations
 {
@@ -68,5 +68,16 @@ namespace Edgar.Generators.Common.LayoutOperations
         /// <param name="chain"></param>
         /// <returns></returns>
         bool AreDifferentEnough(TLayout layout1, TLayout layout2, IList<TNode> chain);
+
+        internal IEnumerable<int> PlaceRooms(TLayout layout, IList<TNode> chain, bool updateLayout)
+        {
+            AddChain(layout, chain, updateLayout, out var trials);
+            yield return trials;
+        }
+
+        internal IEnumerable<bool> PlaceCorridors(TLayout layout, IList<TNode> chain)
+        {
+            yield return TryCompleteChain(layout, chain);
+        }
     }
 }

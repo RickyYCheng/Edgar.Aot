@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Edgar.Geometry;
@@ -294,32 +294,26 @@ namespace Edgar.Generators.Common.LayoutControllers
         /// <param name="layout"></param>
         /// <param name="chain"></param>
         /// <returns></returns>
-        public bool TryCompleteChain(TLayout layout, IList<TNode> chain)
-        {
-            if (AddCorridors(layout, chain))
-            {
-                UpdateLayout(layout);
-                return true;
-            }
+        public bool TryCompleteChain(TLayout layout, IList<TNode> chain) =>
+            PlaceCorridors(layout, chain).All(placed => placed);
 
-            return false;
-        }
+        IEnumerable<bool> IChainBasedLayoutOperations<TLayout, TNode>.PlaceCorridors(TLayout layout,
+            IList<TNode> chain) => PlaceCorridors(layout, chain);
 
-        /// <summary>
-        /// Greedily adds corridors from a given chain to the layout.
-        /// </summary>
-        /// <param name="layout"></param>
-        /// <param name="chain"></param>
-        /// <returns></returns>
-        private bool AddCorridors(TLayout layout, IEnumerable<TNode> chain)
+        private IEnumerable<bool> PlaceCorridors(TLayout layout, IList<TNode> chain)
         {
-            var clone = layout.SmartClone();
             var corridors = chain.Where(x => levelDescription.GetRoomDescription(x).IsCorridor).ToList();
+            if (corridors.Count == 0)
+                yield break;
 
+            // Keep the candidate untouched if a later corridor fails or the run is cancelled.
+            var clone = layout.SmartClone();
             foreach (var corridor in corridors)
             {
-                if (!AddCorridorGreedily(clone, corridor))
-                    return false;
+                var placed = AddCorridorGreedily(clone, corridor);
+                yield return placed;
+                if (!placed)
+                    yield break;
             }
 
             foreach (var corridor in corridors)
@@ -327,31 +321,26 @@ namespace Edgar.Generators.Common.LayoutControllers
                 clone.GetConfiguration(corridor, out var configuration);
                 layout.SetConfiguration(corridor, configuration);
             }
-
-            return true;
+            UpdateLayout(layout);
         }
 
-        /// <summary>
-        /// Greedily adds only non corridor nodes to the layout.
-        /// </summary>
-        /// <param name="layout"></param>
-        /// <param name="chain"></param>
-        /// <param name="updateLayout"></param>
-        public void AddChain(TLayout layout, IList<TNode> chain, bool updateLayout, out int iterationsCount)
+        public void AddChain(TLayout layout, IList<TNode> chain, bool updateLayout, out int iterationsCount) =>
+            iterationsCount = PlaceRooms(layout, chain, updateLayout).Sum();
+
+        IEnumerable<int> IChainBasedLayoutOperations<TLayout, TNode>.PlaceRooms(TLayout layout,
+            IList<TNode> chain, bool updateLayout) => PlaceRooms(layout, chain, updateLayout);
+
+        private IEnumerable<int> PlaceRooms(TLayout layout, IList<TNode> chain, bool updateLayout)
         {
-            iterationsCount = 0;
-            var rooms = chain.Where(x => !levelDescription.GetRoomDescription(x).IsCorridor);
-
-            foreach (var room in rooms)
+            foreach (var room in chain)
             {
-                AddNodeGreedily(layout, room, out var addNodeIterations);
-                iterationsCount += addNodeIterations;
+                if (levelDescription.GetRoomDescription(room).IsCorridor)
+                    continue;
+                AddNodeGreedily(layout, room, out var trials);
+                yield return trials;
             }
-
             if (updateLayout)
-            {
                 UpdateLayout(layout);
-            }
         }
 
         /// <summary>

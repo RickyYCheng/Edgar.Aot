@@ -6,7 +6,6 @@ using Edgar.Generators.Common.ChainDecomposition;
 using Edgar.Generators.Common.GeneratorPlanners;
 using Edgar.Generators.Common.LayoutConverters;
 using Edgar.Generators.Common.LayoutEvolvers;
-using Edgar.Generators.Common.LayoutGenerators;
 using Edgar.Common.Interfaces;
 
 namespace Edgar.Generators.Common.LayoutGenerators
@@ -49,72 +48,61 @@ namespace Edgar.Generators.Common.LayoutGenerators
         /// <returns></returns>
         public TOutputLayout GenerateLayout()
         {
+            var clock = Stopwatch.StartNew();
             IterationsCount = 0;
-            layoutEvolver.OnPerturbed += IterationsCounterHandler;
-
-            OnRandomInjected?.Invoke(Random);
-
-            if (CancellationToken.HasValue)
+            LayoutsCount = 0;
+            layoutEvolver.OnPerturbed += Count;
+            try
             {
-                OnCancellationTokenInjected?.Invoke(CancellationToken.Value);
+                foreach (var step in Search())
+                {
+                    if (step.HasLayout)
+                    {
+                        LayoutsCount = 1;
+                        return step.Layout;
+                    }
+                }
+                return default;
+            }
+            finally
+            {
+                layoutEvolver.OnPerturbed -= Count;
+                TimeTotal = clock.ElapsedMilliseconds;
             }
 
-            var stopwatch = new Stopwatch();
-            stopwatch.Start();
-
-            var layout = generatorPlanner.Generate(initialLayout, chains, layoutEvolver);
-
-            stopwatch.Stop();
-
-            layoutEvolver.OnPerturbed -= IterationsCounterHandler;
-            LayoutsCount = 1;
-            TimeTotal = stopwatch.ElapsedMilliseconds;
-
-            // Reset cancellation token if it was already used
-            if (CancellationToken.HasValue && CancellationToken.Value.IsCancellationRequested)
-            {
-                CancellationToken = null;
-            }
-
-            var convertedLayout = layout != null ? layoutConverter.Convert(layout, true) : default(TOutputLayout);
-
-            return convertedLayout;
+            void Count(object sender, TLayout layout) => ++IterationsCount;
         }
 
-        private void IterationsCounterHandler(object sender, TLayout layout)
+        internal IEnumerable<SearchStep<TOutputLayout>> Search()
         {
-            IterationsCount++;
-        }
+            try
+            {
+                OnRandomInjected?.Invoke(Random);
+                OnCancellationTokenInjected?.Invoke(CancellationToken.GetValueOrDefault());
+                foreach (var step in generatorPlanner.Search(initialLayout, chains, layoutEvolver))
+                {
+                    if (CancellationToken?.IsCancellationRequested == true)
+                        yield break;
 
-        public long TimeFirst => throw new InvalidOperationException();
+                    if (step.HasLayout)
+                    {
+                        var result = layoutConverter.Convert(step.Layout, true);
+                        yield return SearchStep<TOutputLayout>.Candidate(result);
+                        yield break;
+                    }
+                    yield return step.CountsIteration ? SearchStep<TOutputLayout>.Iteration : default;
+                }
+            }
+            finally
+            {
+                if (CancellationToken?.IsCancellationRequested == true)
+                    CancellationToken = null;
+            }
+        }
 
         public long TimeTotal { get; private set; }
-
         public int IterationsCount { get; private set; }
-
         public int LayoutsCount { get; private set; }
-
-        public void EnableBenchmark(bool enable)
-        {
-        }
-
-        /// <summary>
-        /// Checks if a given object is IRandomInjectable and/or ICancellable
-        /// and tries to inject a random generator or a cancellation token.
-        /// </summary>
-        /// <param name="o"></param>
-        protected void TryInjectRandomAndCancellationToken(object o)
-        {
-            if (o is IRandomInjectable randomInjectable)
-            {
-                randomInjectable.InjectRandomGenerator(Random);
-            }
-
-            if (CancellationToken.HasValue && o is ICancellable cancellable)
-            {
-                cancellable.SetCancellationToken(CancellationToken.Value);
-            }
-        }
 
         public void InjectRandomGenerator(Random random)
         {

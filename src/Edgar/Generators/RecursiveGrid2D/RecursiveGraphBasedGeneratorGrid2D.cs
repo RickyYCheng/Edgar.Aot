@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -45,11 +45,7 @@ namespace Edgar.Generators.RecursiveGrid2D
             SetupGenerator();
         }
 
-        public override long TimeTotal => generator.TimeTotal;
-
-        public override int IterationsCount => generator.IterationsCount;
-
-        public override void InjectRandomGenerator(Random random)
+        protected override void DoInjectRandomGenerator(Random random)
         {
             generator.InjectRandomGenerator(random);
         }
@@ -59,10 +55,7 @@ namespace Edgar.Generators.RecursiveGrid2D
             generator.SetCancellationToken(cancellationToken);
         }
 
-        protected override LayoutGrid2D<TRoom> DoGenerateLayout()
-        {
-            return generator.GenerateLayout();
-        }
+        private protected override IEnumerable<SearchStep<LayoutGrid2D<TRoom>>> Search() => generator.Search();
 
         private void SetupGenerator()
         {
@@ -141,11 +134,22 @@ namespace Edgar.Generators.RecursiveGrid2D
             generator.OnRandomInjected += InjectIntoComponents;
             generator.OnCancellationTokenInjected += PropagateCancellation;
 
-            layoutEvolver.OnPerturbed += (sender, layout) => NotifyPerturbed();
-            layoutEvolver.OnPerturbed +=
-                (sender, layout) => RaiseOnPerturbed(layoutConverter.Convert(layout, false));
-            layoutEvolver.OnValid += (sender, layout) => RaiseOnPartialValid(layoutConverter.Convert(layout, true));
-            generatorPlanner.OnLayoutGenerated += layout => RaiseOnValid(layoutConverter.Convert(layout, true));
+            layoutEvolver.OnPerturbed += (_, layout) =>
+            {
+                NotifyPerturbed();
+                if (HasPerturbed)
+                    RaiseOnPerturbed(layoutConverter.Convert(layout, false));
+            };
+            layoutEvolver.OnValid += (_, layout) =>
+            {
+                if (HasPartialValid)
+                    RaiseOnPartialValid(layoutConverter.Convert(layout, true));
+            };
+            generatorPlanner.OnLayoutGenerated += layout =>
+            {
+                if (HasValid)
+                    RaiseOnValid(layoutConverter.Convert(layout, true));
+            };
         }
 
         private void InjectIntoComponents(Random random)
@@ -170,6 +174,6 @@ namespace Edgar.Generators.RecursiveGrid2D
             iterations > configuration.EarlyStopIfIterationsExceeded;
 
         protected override bool IsTimeExceeded(int iterations, TimeSpan elapsed) =>
-            configuration.EarlyStopIfTimeExceeded.HasValue && elapsed > configuration.EarlyStopIfTimeExceeded;
+            configuration.EarlyStopIfTimeExceeded.HasValue && elapsed >= configuration.EarlyStopIfTimeExceeded;
     }
 }

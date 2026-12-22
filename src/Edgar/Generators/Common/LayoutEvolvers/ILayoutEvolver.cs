@@ -26,7 +26,7 @@ namespace Edgar.Generators.Common.LayoutEvolvers
         /// </summary>
         /// <remarks>
         /// It is advised to implement the method lazily using "yield return" syntax.
-        /// The generation process can be then better controller and optimized.
+        /// The generation process can be then better controlled and optimized.
         /// 
         /// The evolver may produce less than requested layouts if it finds itself in a situation where it is better
         /// to terminate than to continue.
@@ -36,5 +36,11 @@ namespace Edgar.Generators.Common.LayoutEvolvers
         /// <param name="count">How many layouts should be produced.</param>
         /// <returns></returns>
         IEnumerable<TLayout> Evolve(TLayout initialLayout, Chain<TNode> chain, int count);
+
+        internal IEnumerable<SearchStep<TLayout>> Search(TLayout initialLayout, Chain<TNode> chain, int count)
+        {
+            foreach (var layout in Evolve(initialLayout, chain, count))
+                yield return SearchStep<TLayout>.Candidate(layout);
+        }
     }
 }
